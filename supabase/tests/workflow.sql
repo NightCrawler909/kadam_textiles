@@ -1,5 +1,6 @@
 -- Run on a migrated project. All fixtures and email jobs roll back.
 begin;
+update company_settings set confirmed=true,telephone='0000000000',address='Fictional test address' where id=1;
 insert into auth.users(id,email) values('00000000-0000-4000-8000-000000000101','admin-test@example.invalid'),('00000000-0000-4000-8000-000000000102','employee-test@example.invalid');
 insert into profiles(id,employee_name,role) values('00000000-0000-4000-8000-000000000101','Test Administrator','admin'),('00000000-0000-4000-8000-000000000102','Test Employee','employee');
 select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000101',true);
@@ -47,4 +48,3 @@ if not exists(select 1 from email_outbox where id=j.id and status='Pending' and 
 end $$;
 select 'PASS: partial/full receipt, independent balances, overreceipt rollback, unmeasured confirmation, idempotency, own reads, admin restrictions and RLS' as result;
 rollback;
-

@@ -1,3 +1,4 @@
+import { ensureReceipt } from "../_shared/receipt.ts";
 import { authenticate, cors, json, failure } from "../_shared/auth.ts";
 import { renderGatePass } from "../_shared/pdf.ts";
 import { ensurePdf } from "../_shared/artifacts.ts";
@@ -23,6 +24,18 @@ Deno.serve(async (req) => {
   try {
     const { admin, client } = await authenticate(req);
     const body = await req.json();
+    if (body.action === "receipt") {
+      const bytes = await ensureReceipt(admin, body.receipt_id);
+      return new Response(new Uint8Array(bytes).buffer, {
+        headers: {
+          ...cors,
+          "Content-Type": "application/pdf",
+          "Cache-Control": "no-store",
+          "Content-Disposition":
+            "attachment; filename=Inward_" + body.receipt_id + ".pdf",
+        },
+      });
+    }
     if (body.action === "download") {
       const { pass, bytes } = await ensurePdf(admin, Number(body.pass_id));
       return new Response(new Uint8Array(bytes).buffer, {

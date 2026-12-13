@@ -1,15 +1,3 @@
-import {
-  demoEmail,
-  demoPassword,
-  inDemo,
-  startDemo,
-  exitDemo,
-  guest,
-  demoRpc,
-  demoRows,
-  demoDashboard,
-  demoPass,
-} from "./demo";
 import { supabase } from "../utils/supabase";
 import type { Entry, GatePass } from "../types";
 export function setCsrf(_value: string) {} // Compatibility for existing UI; Supabase uses JWTs.
@@ -36,16 +24,11 @@ export async function rpc<T = any>(
   name: string,
   args: Record<string, unknown> = {},
 ): Promise<T> {
-  if (inDemo()) return demoRpc(name, args);
   const { data, error } = await supabase.rpc(name, args);
   if (error) throw new Error(error.message);
   return data as T;
 }
 export async function edge<T = any>(name: string, body: unknown): Promise<T> {
-  if (inDemo()) {
-    if (name !== "gate-pass") throw Error("Administrator access required.");
-    return await demoPass(body);
-  }
   const { data, error } = await supabase.functions.invoke(name, {
     body: body as Record<string, unknown>,
   });
@@ -78,7 +61,6 @@ async function entries(params: URLSearchParams) {
   }
 }
 export async function allRows(table: string, select = "*") {
-  if (inDemo()) return demoRows(table);
   const result: any[] = [];
   for (let offset = 0; ; offset += 500) {
     const { data, error } = await supabase
@@ -108,33 +90,15 @@ export async function api<T = any>(
   if (pathname === "/auth/status")
     return {
       setup_required: false,
-      demo: true,
+      demo: false,
       setup_token_required: false,
     } as T;
-  if (pathname === "/auth/recover") {
-    const { error } = await supabase.auth.resetPasswordForEmail(body.email, {
-      redirectTo: window.location.origin + "/",
-    });
-    if (error) throw error;
-    return {} as T;
-  }
-  if (inDemo()) {
-    if (pathname === "/auth/me") return guest as T;
-    if (pathname === "/auth/logout") {
-      exitDemo();
-      return {} as T;
-    }
-    if (pathname === "/dashboard") return demoDashboard() as T;
-    if (pathname === "/backup" || pathname === "/auth/password")
-      throw Error("Unavailable in demo.");
-  }
+  if (pathname === "/auth/recover")
+    return (await edge("account-recovery", {
+      email: body.email.trim().toLowerCase(),
+    })) as T;
   if (pathname === "/auth/login") {
     body.username = body.username.trim().toLowerCase();
-    if (body.username === demoEmail) {
-      if (body.password !== demoPassword)
-        throw Error("Use the demo password shown above.");
-      return startDemo() as T;
-    }
     const { error } = await supabase.auth.signInWithPassword({
       email: body.username,
       password: body.password,
@@ -250,6 +214,12 @@ export async function api<T = any>(
       entry_id: Number(generate[1]),
       payload: body,
       request_id: body.request_id,
+    })) as T;
+  const receipt = pathname.match(/^\/receipts\/(\d+)\/pdf$/);
+  if (receipt)
+    return (await edge("gate-pass", {
+      action: "receipt",
+      receipt_id: Number(receipt[1]),
     })) as T;
   const pdf = pathname.match(/^\/gate-passes\/(\d+)\/pdf$/);
   if (pdf)

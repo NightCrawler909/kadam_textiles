@@ -18,9 +18,15 @@ import { UserContext, type UserProfile } from "./hooks/useUser";
 import NotificationBell from "./components/NotificationBell";
 import { supabase } from "./utils/supabase";
 import Auth from "./pages/Auth";
+sessionStorage.removeItem("kadam:prototype:v1");
+const resetHash = new URLSearchParams(location.hash.slice(1)).get(
+  "recovery_hash",
+);
 export default function App() {
+  const [verified, setVerified] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [recover, setRecover] = useState(
-      window.location.hash.includes("type=recovery"),
+      !!resetHash || window.location.hash.includes("type=recovery"),
     ),
     [newPassword, setNewPassword] = useState("");
   const [user, setUser] = useState<UserProfile | null>(null);
@@ -28,7 +34,6 @@ export default function App() {
     [loading, setLoading] = useState(true),
     [setup, setSetup] = useState(false),
     [tokenRequired, setTokenRequired] = useState(false),
-    [demo, setDemo] = useState(false),
     [error, setError] = useState(""),
     [menu, setMenu] = useState(false);
   const nav = useNavigate(),
@@ -38,7 +43,7 @@ export default function App() {
       .then((s) => {
         setSetup(s.setup_required);
         setTokenRequired(s.setup_token_required);
-        setDemo(s.demo);
+
         return api("/auth/me")
           .then((u) => {
             setUsername(u.username);
@@ -85,14 +90,36 @@ export default function App() {
           className="auth-inner"
           onSubmit={async (e) => {
             e.preventDefault();
-            const { error } = await supabase.auth.updateUser({
-              password: newPassword,
-            });
-            if (error) return toast(error.message, true);
-            setNewPassword("");
-            setRecover(false);
-            toast("Password updated.");
-            window.location.replace("/");
+            if (saving) return;
+            setSaving(true);
+            try {
+              if (resetHash && !verified) {
+                const { error } = await supabase.auth.verifyOtp({
+                  type: "recovery",
+                  token_hash: resetHash,
+                });
+                if (error)
+                  return toast(
+                    "This link expired. Request a new password reset email.",
+                    true,
+                  );
+                setVerified(true);
+                history.replaceState(null, "", "/");
+              }
+              const { error } = await supabase.auth.updateUser({
+                password: newPassword,
+              });
+              if (error) return toast(error.message, true);
+              setNewPassword("");
+              setRecover(false);
+              toast("Password updated.");
+              await supabase.auth.signOut({ scope: "others" });
+              window.location.replace("/");
+            } catch (e) {
+              toast((e as Error).message, true);
+            } finally {
+              setSaving(false);
+            }
           }}
         >
           <h2>Choose a new password</h2>
@@ -106,7 +133,10 @@ export default function App() {
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
           />
-          <button className="primary">Save password</button>
+          <button className="primary" disabled={saving}>
+            Save password
+          </button>
+          <a href="/">Return to sign in</a>
         </form>
       </main>
     );
@@ -123,9 +153,6 @@ export default function App() {
             nav("/");
           }}
         />
-        {demo && (
-          <div className="auth-demo">PROTOTYPE · Use fictional data only.</div>
-        )}
       </>
     );
   const links = [
@@ -226,16 +253,6 @@ export default function App() {
               </div>
             </div>
           </header>
-          {demo && (
-            <div className="demo-banner no-print">
-              <strong>CLIENT REVIEW DEMO</strong>
-              <span>
-                {user?.id === "demo"
-                  ? "Private to this tab. Sign out to clear demo records. Email is off."
-                  : "Fictional data only. Records are stored in the shared Supabase workspace."}
-              </span>
-            </div>
-          )}
           <main className="content">
             <Outlet />
           </main>

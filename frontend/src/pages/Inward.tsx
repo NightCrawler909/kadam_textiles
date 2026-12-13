@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import Decimal from "decimal.js";
-import { allRows, rpc } from "../services/api";
+import { allRows, rpc, download } from "../services/api";
 import { useRealtime } from "../hooks/useRealtime";
 import { useUser } from "../hooks/useUser";
 import { ErrorBox, Field, Modal, useToast } from "../components/ui";
@@ -82,6 +82,11 @@ export default function Inward() {
           dimensions.some((d) => new Decimal(v["received_" + d] || 0).gt(0)),
       );
   }
+  function receipt(id: number) {
+    return download("/receipts/" + id + "/pdf", "Inward_" + id + ".pdf").catch(
+      () => toast("Receipt saved. Retry the PDF from receipt history.", true),
+    );
+  }
   async function save() {
     setBusy(true);
     setError("");
@@ -96,6 +101,7 @@ export default function Inward() {
       requestId.current = crypto.randomUUID();
       setConfirm(false);
       toast("Receipt saved. Return balances updated.");
+      await receipt(updated.inward.id);
     } catch (e) {
       setError((e as Error).message);
       setConfirm(false);
@@ -291,7 +297,10 @@ export default function Inward() {
           <article key={h.id} className="notification-row">
             <div>
               <h3>
-                {h.inward_date} · {h.employee}
+                {h.inward_date} · {h.employee} · IN-{h.id}{" "}
+                <button type="button" onClick={() => receipt(h.id)}>
+                  Download receipt PDF
+                </button>
               </h3>
               <p>
                 From {h.received_from} · Received by {h.receiver_name} ·{" "}

@@ -1,4 +1,3 @@
-import { demoRows } from "../services/demo";
 import { useEffect, useState, useCallback } from "react";
 import { Link } from "react-router-dom";
 import { Bell } from "lucide-react";
@@ -10,11 +9,6 @@ export default function NotificationBell() {
     [count, setCount] = useState(0);
   const refresh = useCallback(async () => {
     if (!user) return;
-    if (user.id === "demo")
-      return setCount(
-        demoRows("notifications").length -
-          demoRows("notification_reads").length,
-      );
     const [{ count: total }, { count: read }] = await Promise.all([
       supabase
         .from("notifications")

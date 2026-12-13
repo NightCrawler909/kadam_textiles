@@ -1,3 +1,4 @@
+import { ensureReceipt } from "../_shared/receipt.ts";
 import {
   adminClient,
   authenticate,
@@ -41,7 +42,15 @@ Deno.serve(async (req) => {
       let began = false;
       try {
         let attachments: { name: string; content: string }[] | undefined;
-        if (job.pdf_storage_path) {
+        if (job.event_key.startsWith("inward:")) {
+          const id = job.payload.inward.id;
+          attachments = [
+            {
+              name: "Inward_" + id + ".pdf",
+              content: base64(await ensureReceipt(admin, id)),
+            },
+          ];
+        } else if (job.pdf_storage_path) {
           const { pass, bytes } = await ensurePdf(admin, job.gate_pass_id);
           attachments = [
             {

@@ -165,9 +165,6 @@ export default function Settings() {
               <p className="muted">
                 Issuer name confirmed by the owner. Address and telephone still
                 need confirmation.{" "}
-                {settings.demo
-                  ? "Demo PDFs will be labelled as demonstrations."
-                  : "Confirmation is required before issuing a gate pass."}
               </p>
             )}
           </div>
