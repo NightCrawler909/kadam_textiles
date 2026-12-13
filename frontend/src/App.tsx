@@ -19,6 +19,10 @@ import NotificationBell from "./components/NotificationBell";
 import { supabase } from "./utils/supabase";
 import Auth from "./pages/Auth";
 export default function App() {
+  const [recover, setRecover] = useState(
+      window.location.hash.includes("type=recovery"),
+    ),
+    [newPassword, setNewPassword] = useState("");
   const [user, setUser] = useState<UserProfile | null>(null);
   const [username, setUsername] = useState(""),
     [loading, setLoading] = useState(true),
@@ -48,6 +52,7 @@ export default function App() {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "PASSWORD_RECOVERY") setRecover(true);
       if (event === "SIGNED_OUT") {
         setUser(null);
         setUsername("");
@@ -73,6 +78,38 @@ export default function App() {
         </button>
       </div>
     );
+  if (recover)
+    return (
+      <main className="auth-form">
+        <form
+          className="auth-inner"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const { error } = await supabase.auth.updateUser({
+              password: newPassword,
+            });
+            if (error) return toast(error.message, true);
+            setNewPassword("");
+            setRecover(false);
+            toast("Password updated.");
+            window.location.replace("/");
+          }}
+        >
+          <h2>Choose a new password</h2>
+          <input
+            type="password"
+            autoComplete="new-password"
+            aria-label="New password"
+            minLength={12}
+            required
+            placeholder="At least 12 characters"
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+          />
+          <button className="primary">Save password</button>
+        </form>
+      </main>
+    );
   if (!username)
     return (
       <>
@@ -87,10 +124,7 @@ export default function App() {
           }}
         />
         {demo && (
-          <div className="auth-demo">
-            DISPOSABLE DEMO · Use fictional data only. Supabase prototype
-            workspace.
-          </div>
+          <div className="auth-demo">PROTOTYPE · Use fictional data only.</div>
         )}
       </>
     );
@@ -196,8 +230,9 @@ export default function App() {
             <div className="demo-banner no-print">
               <strong>CLIENT REVIEW DEMO</strong>
               <span>
-                Fictional data only. Records are stored in the shared Supabase
-                workspace.
+                {user?.id === "demo"
+                  ? "Private to this tab. Sign out to clear demo records. Email is off."
+                  : "Fictional data only. Records are stored in the shared Supabase workspace."}
               </span>
             </div>
           )}

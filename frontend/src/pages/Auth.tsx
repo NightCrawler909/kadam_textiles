@@ -1,3 +1,4 @@
+import { demoEmail, demoPassword } from "../services/demo";
 import { useState } from "react";
 import { LockKeyhole, ShieldCheck, PackageCheck } from "lucide-react";
 import { api, setCsrf } from "../services/api";
@@ -16,17 +17,22 @@ export default function Auth({
     [token, setToken] = useState(""),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
-  async function submit(e: React.FormEvent) {
+  const [notice, setNotice] = useState("");
+  async function submit(e: React.FormEvent, preview = false) {
     e.preventDefault();
     setBusy(true);
     setError("");
     try {
       const r = await api("/auth/" + (setup ? "setup" : "login"), {
         method: "POST",
-        body: JSON.stringify({ username, password, setup_token: token }),
+        body: JSON.stringify({
+          username: preview ? demoEmail : username,
+          password: preview ? demoPassword : password,
+          setup_token: token,
+        }),
       });
       setCsrf(r.csrf);
-      onLogin(r.username);
+      await onLogin(r.username);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -67,6 +73,37 @@ export default function Auth({
               ? "Create the company’s single administrator account."
               : "Sign in to manage outward records and gate passes."}
           </p>
+          {!setup && (
+            <section
+              style={{
+                padding: 16,
+                background: "#fff5f3",
+                border: "1px solid #efd6d5",
+                borderRadius: 12,
+                marginBottom: 18,
+                fontSize: 14,
+                lineHeight: 1.7,
+              }}
+            >
+              <strong>Prototype access</strong>
+              <div>
+                Email · <b>{demoEmail}</b>
+              </div>
+              <div>
+                Password · <b>{demoPassword}</b>
+              </div>
+              <button
+                type="button"
+                className="full"
+                disabled={busy}
+                onClick={(e) => submit(e, true)}
+                style={{ marginTop: 10 }}
+              >
+                Open demo workspace
+              </button>
+              <small>Sample data stays in this tab until you sign out.</small>
+            </section>
+          )}
           <ErrorBox error={error} />
           <form onSubmit={submit}>
             <Field label="Email">
@@ -112,6 +149,39 @@ export default function Auth({
                   : "Sign in"}
             </button>
           </form>
+          {!setup && (
+            <button
+              type="button"
+              className="text-link"
+              disabled={busy}
+              onClick={async () => {
+                setError("");
+                setNotice("");
+                if (
+                  !username.trim() ||
+                  username.trim().toLowerCase() === demoEmail
+                )
+                  return setError(
+                    "Enter your employee email to reset your password.",
+                  );
+                setBusy(true);
+                try {
+                  await api("/auth/recover", {
+                    method: "POST",
+                    body: JSON.stringify({ email: username.trim() }),
+                  });
+                  setNotice("Check your inbox for a password reset link.");
+                } catch (e) {
+                  setError((e as Error).message);
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            >
+              Forgot password?
+            </button>
+          )}
+          {notice && <p role="status">{notice}</p>}
           <div className="auth-secure">
             <ShieldCheck size={16} /> Secure company workspace
           </div>
