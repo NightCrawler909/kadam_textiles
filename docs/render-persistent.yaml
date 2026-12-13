@@ -1,0 +1,22 @@
+# Use this configuration instead of the disposable demo for business records.
+services:
+  - type: web
+    name: kadam-textiles
+    runtime: docker
+    plan: starter
+    healthCheckPath: /api/health
+    disk:
+      name: kadam-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: DISPOSABLE_DEMO
+        value: "false"
+      - key: DATA_DIR
+        value: /var/data
+      - key: SETUP_TOKEN
+        generateValue: true
+      - key: ALLOWED_ORIGINS
+        sync: false

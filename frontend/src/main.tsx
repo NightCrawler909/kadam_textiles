@@ -1,0 +1,57 @@
+import React from "react";
+import ReactDOM from "react-dom/client";
+import { createBrowserRouter, RouterProvider, Link } from "react-router-dom";
+import App from "./App";
+import Dashboard from "./pages/Dashboard";
+import Records from "./pages/Records";
+import RecordDetail from "./pages/RecordDetail";
+import OutwardForm from "./modules/outward/OutwardForm";
+import GatePassReview from "./pages/GatePassReview";
+import GatePassHistory from "./pages/GatePassHistory";
+import Settings from "./pages/Settings";
+import { ToastProvider } from "./components/ui";
+import "./styles.css";
+const router = createBrowserRouter([
+  {
+    element: <App />,
+    children: [
+      { path: "/", element: <Dashboard /> },
+      {
+        path: "/material",
+        element: <Records key="material" kind="material" />,
+      },
+      { path: "/weft", element: <Records key="weft" kind="weft" /> },
+      {
+        path: "/material/new",
+        element: <OutwardForm key="new-material" kind="material" />,
+      },
+      {
+        path: "/weft/new",
+        element: <OutwardForm key="new-weft" kind="weft" />,
+      },
+      { path: "/material/:id/edit", element: <OutwardForm kind="material" /> },
+      { path: "/weft/:id/edit", element: <OutwardForm kind="weft" /> },
+      { path: "/records", element: <Records key="all" /> },
+      { path: "/records/:id", element: <RecordDetail /> },
+      { path: "/records/:id/gate-pass", element: <GatePassReview /> },
+      { path: "/gate-passes", element: <GatePassHistory /> },
+      { path: "/settings", element: <Settings /> },
+      {
+        path: "*",
+        element: (
+          <div>
+            <h1>Page not found</h1>
+            <Link to="/">Return to dashboard</Link>
+          </div>
+        ),
+      },
+    ],
+  },
+]);
+ReactDOM.createRoot(document.getElementById("root")!).render(
+  <React.StrictMode>
+    <ToastProvider>
+      <RouterProvider router={router} />
+    </ToastProvider>
+  </React.StrictMode>,
+);

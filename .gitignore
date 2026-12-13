@@ -1,0 +1,14 @@
+.venv/
+node_modules/
+dist/
+__pycache__/
+.pytest_cache/
+*.pyc
+*.tsbuildinfo
+.env
+data/
+*.sqlite*
+tmp/
+output/
+*.log
+references/*.webp
