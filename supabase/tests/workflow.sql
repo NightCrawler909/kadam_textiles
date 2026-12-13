@@ -34,5 +34,17 @@ begin
  if exists(select 1 from outward_entries) then raise exception 'Nonmember can read';end if;
 end $$;
 reset role;
+update gate_pass_details set snapshot=jsonb_set(snapshot,'{date}',to_jsonb(((now() at time zone 'Asia/Kolkata')::date-16)::text)) where snapshot->>'party_name'='FICTIONAL TEST ONLY';
+update inward_items set received_nos=1 where received_nos=6 and gate_pass_item_id in (select id from gate_pass_items where description='Independent dimensions' and gate_pass_id in (select id from gate_pass_details where snapshot->>'party_name'='FICTIONAL TEST ONLY'));
+update gate_pass_details set settlement_status='Partially Received' where snapshot->>'party_name'='FICTIONAL TEST ONLY';
+select run_overdue_check();
+select run_overdue_check();
+do $$ declare j email_outbox; begin
+if (select count(*) from notifications where category='gate_pass_overdue' and description='FICTIONAL TEST ONLY')<>1 then raise exception 'Overdue dedup failed'; end if;
+select * into j from claim_email_jobs(10) where event_type='gate_pass_overdue' limit 1;
+perform finish_email_job(j.id,j.lease_token,false,null,'test retry',false,true);
+if not exists(select 1 from email_outbox where id=j.id and status='Pending' and next_attempt_at>now()) then raise exception 'retry failed';end if;
+end $$;
 select 'PASS: partial/full receipt, independent balances, overreceipt rollback, unmeasured confirmation, idempotency, own reads, admin restrictions and RLS' as result;
 rollback;
+
