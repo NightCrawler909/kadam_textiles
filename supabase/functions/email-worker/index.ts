@@ -77,7 +77,7 @@ Deno.serve(async (req) => {
             sender: { email: sender, name: senderName },
             to: [{ email: job.recipient }],
             subject: job.subject,
-            htmlContent: emailHtml(job.subject, job.payload),
+            htmlContent: emailHtml(job.subject, job.payload, job.event_key),
             attachment: attachments,
             headers: { IdempotencyKey: job.id, "X-Kadam-Event": job.event_key },
           }),
