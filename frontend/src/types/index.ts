@@ -1,5 +1,6 @@
 export type Kind = "material" | "weft";
 export interface Item {
+  id?: number;
   description: string;
   nos: string | null;
   meter: string | null;
@@ -24,12 +25,15 @@ export interface Entry {
   gate_pass_id: number | null;
 }
 export interface PassItem {
+  outward_item_id?: number;
   description: string;
   quantity: string | null;
   return_type: "Return" | "Non-Return";
   remark: string;
 }
 export interface GatePass {
+  settlement_status?: string;
+  system_remark?: string;
   id: number;
   entry_id: number;
   created_at: string;
@@ -53,6 +57,7 @@ export interface Settings {
   };
   preferences: {
     retention_months: 12 | 24;
+    admin_notification_email: string;
     shared_numbering: boolean;
     next_shared: number;
     next_material: number;

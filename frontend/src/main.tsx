@@ -8,6 +8,10 @@ import RecordDetail from "./pages/RecordDetail";
 import OutwardForm from "./modules/outward/OutwardForm";
 import GatePassReview from "./pages/GatePassReview";
 import GatePassHistory from "./pages/GatePassHistory";
+import Inward from "./pages/Inward";
+import Notifications from "./pages/Notifications";
+import Employees from "./pages/Employees";
+import EmailLogs from "./pages/EmailLogs";
 import Settings from "./pages/Settings";
 import { ToastProvider } from "./components/ui";
 import "./styles.css";
@@ -36,6 +40,11 @@ const router = createBrowserRouter([
       { path: "/records/:id/gate-pass", element: <GatePassReview /> },
       { path: "/gate-passes", element: <GatePassHistory /> },
       { path: "/settings", element: <Settings /> },
+      { path: "/inward", element: <Inward /> },
+      { path: "/inward/:id", element: <Inward /> },
+      { path: "/notifications", element: <Notifications /> },
+      { path: "/employees", element: <Employees /> },
+      { path: "/email-logs", element: <EmailLogs /> },
       {
         path: "*",
         element: (

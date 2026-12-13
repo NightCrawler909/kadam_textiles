@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { LockKeyhole, ShieldCheck, PackageCheck } from "lucide-react";
 import { api, setCsrf } from "../services/api";
-import { ErrorBox, Field } from "../components/ui";
+import { ErrorBox, Field, PasswordInput } from "../components/ui";
 export default function Auth({
   setup,
   tokenRequired,
@@ -69,24 +69,24 @@ export default function Auth({
           </p>
           <ErrorBox error={error} />
           <form onSubmit={submit}>
-            <Field label="Username">
+            <Field label="Email">
               <input
                 autoFocus
-                autoComplete="username"
+                type="email"
+                autoComplete="email"
                 required
                 minLength={3}
-                maxLength={60}
-                pattern="[a-zA-Z0-9_.\-]+"
+                maxLength={254}
+
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
               />
             </Field>
             <Field label="Password">
-              <input
-                type="password"
+              <PasswordInput
                 autoComplete={setup ? "new-password" : "current-password"}
                 required
-                minLength={12}
+                minLength={setup ? 12 : 1}
                 maxLength={128}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}

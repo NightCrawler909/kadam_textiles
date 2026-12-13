@@ -1,0 +1,15 @@
+project_id = "kadam-textiles"
+
+[auth]
+enable_signup = false
+minimum_password_length = 12
+
+[functions.gate-pass]
+verify_jwt = false
+[functions.manage-employees]
+verify_jwt = false
+[functions.email-worker]
+verify_jwt = false
+
+# Each function verifies the Supabase user JWT or the dedicated worker secret
+# itself. A publishable API key alone never authorizes a business operation.

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Download, Printer, Search } from "lucide-react";
-import { api, download } from "../services/api";
+import { api, download, openPdf } from "../services/api";
 import type { GatePass } from "../types";
 import {
   Badge,
@@ -83,11 +83,7 @@ export default function GatePassHistory() {
                           <button
                             aria-label={`Print gate pass ${p.snapshot.gp_number}`}
                             onClick={() =>
-                              window.open(
-                                `/api/gate-passes/${p.id}/pdf?inline=true`,
-                                "_blank",
-                                "noopener",
-                              )
+                              openPdf(p.id).catch((e) => toast(e.message, true))
                             }
                           >
                             <Printer size={16} />

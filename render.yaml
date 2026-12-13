@@ -1,18 +1,17 @@
-# Owner-approved disposable client-review demo. This plan has NO persistent disk.
 services:
   - type: web
-    name: kadam-textiles-demo
-    runtime: docker
-    plan: free
-    healthCheckPath: /api/health
+    name: kadam-textiles
+    runtime: static
+    buildCommand: npm ci --prefix frontend --legacy-peer-deps && npm run build --prefix frontend
+    staticPublishPath: ./frontend/dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
     envVars:
-      - key: ENVIRONMENT
-        value: production
-      - key: DISPOSABLE_DEMO
-        value: "true"
-      - key: DATA_DIR
-        value: /app/data
-      - key: SETUP_TOKEN
-        generateValue: true
-      - key: ALLOWED_ORIGINS
-        sync: false
+      - key: NODE_VERSION
+        value: "22.15.0"
+      - key: VITE_SUPABASE_URL
+        value: "https://kxloziurybecjpmwizge.supabase.co"
+      - key: VITE_SUPABASE_PUBLISHABLE_KEY
+        value: "sb_publishable_0h5so5IFbvQXjERQvfKTyw_xI5PA3wO"

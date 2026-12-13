@@ -16,20 +16,34 @@ afterEach(() => {
   vi.resetAllMocks();
 });
 describe("Employee workflows", () => {
-  it("submits the administrator setup without public registration", async () => {
+  it("signs in a provisioned employee using email", async () => {
     vi.mocked(api).mockResolvedValue({ username: "employee", csrf: "test" });
     const onLogin = vi.fn();
-    render(<Auth setup tokenRequired={false} onLogin={onLogin} />);
-    await userEvent.type(screen.getByLabelText("Username"), "employee");
+    render(<Auth setup={false} tokenRequired={false} onLogin={onLogin} />);
+    await userEvent.type(
+      screen.getByLabelText("Email"),
+      "employee@example.com",
+    );
     await userEvent.type(
       screen.getByLabelText("Password"),
       "long-test-password",
     );
-    await userEvent.click(
-      screen.getByRole("button", { name: "Create administrator account" }),
-    );
+    await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
     await waitFor(() => expect(onLogin).toHaveBeenCalledWith("employee"));
-    expect(api).toHaveBeenCalledWith("/auth/setup", expect.anything());
+    expect(api).toHaveBeenCalledWith("/auth/login", expect.anything());
+  });
+  it("toggles password visibility on the auth form", async () => {
+    render(<Auth setup={false} tokenRequired={false} onLogin={vi.fn()} />);
+    const input = screen.getByLabelText("Password") as HTMLInputElement;
+    expect(input.type).toBe("password");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Show password" }),
+    );
+    expect(input.type).toBe("text");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Hide password" }),
+    );
+    expect(input.type).toBe("password");
   });
   it("saves a Weft record with multiple rows and skips untouched register lines", async () => {
     vi.mocked(api).mockResolvedValue({ id: 12 });

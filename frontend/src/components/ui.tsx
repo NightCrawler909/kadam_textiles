@@ -4,9 +4,17 @@ import {
   useEffect,
   useState,
   useCallback,
+  type InputHTMLAttributes,
   type ReactNode,
 } from "react";
-import { X, CheckCircle2, AlertCircle, LoaderCircle } from "lucide-react";
+import {
+  X,
+  CheckCircle2,
+  AlertCircle,
+  LoaderCircle,
+  Eye,
+  EyeOff,
+} from "lucide-react";
 export const ToastContext = createContext<
   (message: string, error?: boolean) => void
 >(() => {});
@@ -78,6 +86,28 @@ export function Field({
         </small>
       )}
     </label>
+  );
+}
+export function PasswordInput(
+  props: Omit<InputHTMLAttributes<HTMLInputElement>, "type">,
+) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <div className="password-wrap">
+      <input {...props} type={visible ? "text" : "password"} />
+      <button
+        type="button"
+        className="password-toggle"
+        aria-label={visible ? "Hide password" : "Show password"}
+        aria-pressed={visible}
+        onClick={(e) => {
+          e.preventDefault();
+          setVisible((v) => !v);
+        }}
+      >
+        {visible ? <EyeOff size={16} /> : <Eye size={16} />}
+      </button>
+    </div>
   );
 }
 export function Modal({

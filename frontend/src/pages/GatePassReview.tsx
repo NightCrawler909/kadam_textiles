@@ -1,12 +1,13 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useParams, Link } from "react-router-dom";
 import { Eye, FileCheck2, Download, Printer } from "lucide-react";
-import { api, download } from "../services/api";
+import { api, download, openPdf } from "../services/api";
 import type { Entry, PassItem, GatePass } from "../types";
 import { Loading, ErrorBox, formatDate, useToast } from "../components/ui";
 import { useUnsaved } from "../hooks/useUnsaved";
 import { quantity } from "../modules/outward/schema";
 export default function GatePassReview() {
+  const requestId = useRef(crypto.randomUUID());
   const { id } = useParams(),
     toast = useToast();
   const [entry, setEntry] = useState<Entry | null>(null),
@@ -23,6 +24,7 @@ export default function GatePassReview() {
         setEntry(e);
         setItems(
           e.items.map((i) => ({
+            outward_item_id: i.id,
             description: i.description,
             quantity: i.nos === null ? null : String(i.nos),
             return_type: "Non-Return",
@@ -32,7 +34,9 @@ export default function GatePassReview() {
         if (e.gate_pass_id)
           api<GatePass[]>("/gate-passes").then((ps) => {
             setPass(ps.find((p) => p.id === e.gate_pass_id) || null);
-            setUrl("/api/gate-passes/" + e.gate_pass_id + "/pdf?inline=true");
+            api<Blob>("/gate-passes/" + e.gate_pass_id + "/pdf")
+              .then((b) => setUrl(URL.createObjectURL(b)))
+              .catch((e) => setError(e.message));
           });
       })
       .catch((e) => setError(e.message));
@@ -68,6 +72,7 @@ export default function GatePassReview() {
     try {
       const body = JSON.stringify({
         source_updated_at: entry!.updated_at,
+        request_id: requestId.current,
         items: items.map((i) => ({ ...i, quantity: i.quantity || null })),
       });
       if (preview) {
@@ -83,7 +88,8 @@ export default function GatePassReview() {
         });
         setPass(p);
         setDirty(false);
-        setUrl("/api/gate-passes/" + p.id + "/pdf?inline=true");
+        const blob = await api<Blob>("/gate-passes/" + p.id + "/pdf");
+        setUrl(URL.createObjectURL(blob));
         toast("Gate pass generated and saved to history.");
       }
     } catch (e) {
@@ -112,11 +118,7 @@ export default function GatePassReview() {
           <div className="actions">
             <button
               onClick={() =>
-                window.open(
-                  "/api/gate-passes/" + pass.id + "/pdf?inline=true",
-                  "_blank",
-                  "noopener",
-                )
+                openPdf(pass.id).catch((e) => toast(e.message, true))
               }
             >
               <Printer size={16} />

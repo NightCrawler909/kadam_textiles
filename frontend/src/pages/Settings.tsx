@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import {
   Save,
   Download,
-  Upload,
   ShieldCheck,
   Database,
   Building2,
@@ -11,18 +10,23 @@ import {
 } from "lucide-react";
 import { api, download, setCsrf } from "../services/api";
 import type { Settings as SettingsType } from "../types";
-import { Field, Loading, ErrorBox, Modal, useToast } from "../components/ui";
+import {
+  Field,
+  Loading,
+  ErrorBox,
+  PasswordInput,
+  useToast,
+} from "../components/ui";
+import { useUser } from "../hooks/useUser";
 import { useUnsaved } from "../hooks/useUnsaved";
 export default function Settings() {
+  const user = useUser();
   const [settings, setSettings] = useState<SettingsType | null>(null),
     [dirty, setDirty] = useState(false),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [current, setCurrent] = useState(""),
-    [password, setPassword] = useState(""),
-    [restorePassword, setRestorePassword] = useState(""),
-    [file, setFile] = useState<File | null>(null),
-    [restoreOpen, setRestoreOpen] = useState(false);
+    [password, setPassword] = useState("");
   const toast = useToast();
   useUnsaved(dirty);
   useEffect(() => {
@@ -78,22 +82,8 @@ export default function Settings() {
       setBusy(false);
     }
   }
-  async function restore() {
-    if (!file) return;
-    setBusy(true);
-    const body = new FormData();
-    body.append("file", file);
-    body.append("password", restorePassword);
-    try {
-      await api("/restore", { method: "POST", body });
-      setDirty(false);
-      toast("Backup restored. Sign in with the credentials in the backup.");
-      setTimeout(() => window.location.reload(), 1000);
-    } catch (e) {
-      toast((e as Error).message, true);
-      setBusy(false);
-    }
-  }
+  if (user?.role !== "admin")
+    return <ErrorBox error="Administrator permission required." />;
   if (!settings) return error ? <ErrorBox error={error} /> : <Loading />;
   return (
     <>
@@ -252,6 +242,20 @@ export default function Settings() {
             </div>
           </header>
           <div className="settings-body">
+            <Field label="Notification recipient email">
+              <input
+                type="email"
+                required
+                value={settings.preferences.admin_notification_email}
+                onChange={(e) =>
+                  update(
+                    "preferences",
+                    "admin_notification_email",
+                    e.target.value,
+                  )
+                }
+              />
+            </Field>
             <Field label="Minimum retention period">
               <select
                 value={settings.preferences.retention_months}
@@ -285,58 +289,29 @@ export default function Settings() {
           <div className="title-icon">
             <Database size={21} />
             <div>
-              <h2>Backup & restore</h2>
-              <p>
-                Download a complete copy of your database and keep it somewhere
-                safe.
-              </p>
+              <h2>Business data export</h2>
+              <p>Download the workspace records as JSON.</p>
             </div>
           </div>
         </header>
         <div className="settings-body">
           <p>
-            Automatic backups run at startup and every 24 hours while the server
-            is running.{" "}
-            {settings.demo
-              ? "In this disposable demo, server backups are also temporary. Download backups to keep them."
-              : "Backups are stored beside the database on the data disk."}
+            This export excludes Auth accounts and private PDFs. Keep separate
+            database and Storage backups through Supabase. The preserved SQLite
+            database is not modified.
           </p>
-          <div className="actions">
-            <button
-              onClick={() =>
-                download(
-                  "/backup",
-                  "Kadam_Backup_" +
-                    new Date().toISOString().slice(0, 10) +
-                    ".sqlite3",
-                ).catch((e) => toast(e.message, true))
-              }
-            >
-              <Download size={17} />
-              Download database backup
-            </button>
-            <button onClick={() => setRestoreOpen(true)}>
-              <Upload size={17} />
-              Restore from backup
-            </button>
-          </div>
-          {settings.demo && (
-            <div className="demo-seed">
-              <h3>Client review data</h3>
-              <p>
-                Populate an empty register with eight fictional outward entries.
-              </p>
-              <button
-                onClick={() =>
-                  api("/demo/seed", { method: "POST" })
-                    .then(() => toast("Fictional sample records added."))
-                    .catch((e) => toast(e.message, true))
-                }
-              >
-                Add fictional sample records
-              </button>
-            </div>
-          )}
+          <button
+            onClick={() =>
+              download(
+                "/backup",
+                "Kadam_Export_" +
+                  new Date().toISOString().slice(0, 10) +
+                  ".json",
+              ).catch((e) => toast(e.message, true))
+            }
+          >
+            <Download size={17} /> Download business data
+          </button>
         </div>
       </section>
       <section className="panel">
@@ -349,8 +324,7 @@ export default function Settings() {
         <form className="settings-body" onSubmit={changePassword}>
           <div className="form-grid">
             <Field label="Current password">
-              <input
-                type="password"
+              <PasswordInput
                 autoComplete="current-password"
                 required
                 value={current}
@@ -358,8 +332,7 @@ export default function Settings() {
               />
             </Field>
             <Field label="New password (at least 12 characters)">
-              <input
-                type="password"
+              <PasswordInput
                 autoComplete="new-password"
                 minLength={12}
                 maxLength={128}
@@ -372,43 +345,6 @@ export default function Settings() {
           <button disabled={busy}>Change password</button>
         </form>
       </section>
-      {restoreOpen && (
-        <Modal
-          title="Restore a database backup"
-          onClose={() => setRestoreOpen(false)}
-        >
-          <p>
-            This replaces the current database, including the administrator
-            credentials. A recovery backup of the current database is saved
-            first. You will be signed out after restoration.
-          </p>
-          <Field label="Kadam database backup">
-            <input
-              type="file"
-              accept=".sqlite3,.sqlite,.db"
-              onChange={(e) => setFile(e.target.files?.[0] || null)}
-            />
-          </Field>
-          <Field label="Current password">
-            <input
-              type="password"
-              autoComplete="current-password"
-              value={restorePassword}
-              onChange={(e) => setRestorePassword(e.target.value)}
-            />
-          </Field>
-          <div className="actions">
-            <button onClick={() => setRestoreOpen(false)}>Cancel</button>
-            <button
-              className="danger"
-              disabled={!file || !restorePassword || busy}
-              onClick={restore}
-            >
-              {busy ? "Restoring…" : "Replace database & restore"}
-            </button>
-          </div>
-        </Modal>
-      )}
     </>
   );
 }

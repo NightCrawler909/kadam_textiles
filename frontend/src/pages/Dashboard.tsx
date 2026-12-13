@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { Link } from "react-router-dom";
 import {
   Package,
@@ -8,6 +8,7 @@ import {
   Download,
   Clock3,
 } from "lucide-react";
+import { useRealtime } from "../hooks/useRealtime";
 import { api, download } from "../services/api";
 import type { Entry, GatePass } from "../types";
 import {
@@ -20,6 +21,9 @@ import {
 } from "../components/ui";
 export default function Dashboard() {
   const [data, setData] = useState<{
+      pending: number;
+      overdue: number;
+      completed: number;
       material: number;
       weft: number;
       gate_passes: number;
@@ -28,11 +32,13 @@ export default function Dashboard() {
     } | null>(null),
     [error, setError] = useState("");
   const toast = useToast();
-  useEffect(() => {
+  const refresh = useCallback(() => {
     api("/dashboard")
       .then(setData)
       .catch((e) => setError(e.message));
   }, []);
+  useEffect(refresh, [refresh]);
+  useRealtime(["outward_entries", "gate_pass_details"], refresh);
   if (error) return <ErrorBox error={error} />;
   if (!data) return <Loading />;
   return (
@@ -84,6 +90,19 @@ export default function Dashboard() {
             <strong>{s.value.toLocaleString()}</strong>
             <small>{s.sub}</small>
           </div>
+        ))}
+      </div>
+      <div className="stats">
+        {[
+          ["Pending / partial", data.pending],
+          ["Overdue", data.overdue],
+          ["Completed", data.completed],
+        ].map(([label, value]) => (
+          <Link className="stat" to="/inward" key={label}>
+            <span>{label}</span>
+            <strong>{value}</strong>
+            <small>Returnable gate passes</small>
+          </Link>
         ))}
       </div>
       <section className="quick-actions">

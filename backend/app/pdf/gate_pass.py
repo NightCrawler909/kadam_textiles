@@ -34,7 +34,7 @@ def render_pdf(snapshot, items):
     company = snapshot["company"]
     name = Paragraph(
         escape(company["name"].upper()),
-        ParagraphStyle("issuer", parent=BOLD, fontSize=13, leading=15, alignment=2),
+        ParagraphStyle("issuer", parent=BOLD, fontSize=17, leading=20, alignment=2),
     )
     _, nh = name.wrap(365, 2000)
     address = paragraph(

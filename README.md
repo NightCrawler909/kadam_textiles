@@ -1,73 +1,27 @@
-# Kadam Group of Textiles — Outward Management
+# Kadam Group of Textiles
 
-Single-user Material / Weft Outward registers, searchable history and reference-based customer-copy Gate Pass PDFs. React + TypeScript + Vite frontend; FastAPI + SQLAlchemy + Alembic + SQLite backend; ReportLab PDFs.
+The React frontend uses Supabase Auth, PostgreSQL, private Storage, Realtime and Edge Functions. The original FastAPI project is retained for archival verification and SQLite export. Do not run the old writer alongside the shared workspace.
 
-## Local setup (Windows PowerShell)
+## Run locally
 
-Requires Python 3.10+ and Node 22. The deployment image uses Python 3.12.
+Use Node 22. From frontend run `npm ci --legacy-peer-deps`, copy .env.example to .env.local and set the project URL and publishable key. Run `npm run dev`. Verify with `npm test` and `npm run build`. Render can deploy the repository as a static site using render.yaml. All browser configuration is public. Never put Brevo or service credentials in Vite settings.
 
-```powershell
-python -m venv .venv
-.\.venv\Scripts\python -m pip install -r backend/requirements.txt
-Copy-Item .env.example .env
-cd frontend
-npm.cmd ci --legacy-peer-deps
-npm.cmd run build
-cd ..
-.\.venv\Scripts\python -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000 --workers 1
-```
+## Operations
 
-Open http://127.0.0.1:8000. On a fresh database, create the single administrator account (password at least 12 characters). Remote and production setup requires `SETUP_TOKEN`. There is no registration after setup and no hardcoded production credential.
+Sign in with a provisioned email and password. Administrators can add or deactivate employees, update issuer details, change numbering and notification recipient, and review delivery logs. Employees create Material or Weft outward entries, issue a gate pass and receive Return items under Material Inward. Corrections, deletion, restore and cancellation require an administrator. Editing the register retains issued snapshots and the original return balances.
 
-For frontend development, run `npm.cmd run dev` inside `frontend` in a second terminal; Vite proxies `/api` to the Python server. Set the allowed development origins in `.env`. Linux/macOS use `.venv/bin/python` and `npm`.
+Use fictional data for the prototype. Confirm the factory address and telephone before real use. For each receipt enter just the amounts currently received, independently for Nos., Meter and Weight. Unmeasured items need physical receipt confirmation. Overdue takes priority over partial status at 15 calendar days. Each employee has a separate read state.
 
-The database defaults to `data/kadam.sqlite3`. The app creates it with Alembic migrations and starts automatic backups. Keep `.env`, data and backups out of Git. To use real data locally, set `DISPOSABLE_DEMO=false` and confirm issuer details in Settings. The confirmed issuer name is Kadam Group of Textiles; the address and telephone still require client input.
+The daily job runs at 09:00 IST and checks all open passes at least 15 days old. The email worker runs every five minutes. Pending combined outward emails wait 15 minutes for gate pass preparation. After that window separate messages may be sent. Sent means Brevo accepted a message. Check delivery in Brevo before retrying any uncertain attempt.
 
-## Employee workflow
+## Provisioning and transfer
 
-1. Open Material Outward or Weft Outward and choose New Entry.
-2. Enter date, party, Through and one or more items. Five rows are shown initially; unused rows are skipped. Numbers accept up to three decimal places.
-3. Save, or choose Save & Generate Gate Pass. A unique number is assigned on save.
-4. Review item quantities, Return / Non-Return and remarks. Preview the actual PDF, then generate it.
-5. Download or open the saved PDF to print at 100% / A4 portrait. Re-download it from Gate Pass History.
+Apply supabase/migrations in filename order on a fresh project. Replace the project URL in the scheduling migration and Render settings, and update the recipient in Settings. Disable public signup in hosted Auth, create a confirmed user and insert its UUID, employee name and admin role into profiles. Deploy gate-pass, email-worker and manage-employees with their shared modules and config.toml. Each verifies the caller internally. Set BREVO_API_KEY, BREVO_SENDER_EMAIL, BREVO_SENDER_NAME and ADMIN_NOTIFICATION_EMAIL in Edge secrets. Verify the sender in Brevo. Use separate credentials for a company deployment.
 
-Records support date/type filtering, party/number search, edits, recoverable soft deletion and CSV export. Issued gate passes retain a snapshot; later record edits never silently alter them. The register detail also has a printable register layout with blank signature lines.
+For a company-owned project freeze writes, back up the database and private bucket separately, migrate identities with stable IDs or remap foreign keys, restore business data, and copy each private object with checksum verification. Recreate project-specific secrets and schedules. Reconcile unsent jobs and disable the old scheduler before enabling the new one. Validate RLS and counts before switching browser configuration. Keep the old project read-only until accepted. Free project suspension can interrupt scheduled work. Run the overdue check after resumption.
 
-Settings contains company identity, shared/separate numbering, 12/24-month retention review, password change, full backup/restore and (demo only) fictional sample data. Restoration replaces the database and administrator credentials, creates a recovery backup and signs out every session. Log in using the credentials stored in the restored backup.
+## Legacy data and checks
 
-## Free Render demo — explicitly disposable
+Keep a consistent SQLite backup made with the SQLite backup API. With backend dependencies installed, run `python -X utf8 supabase/scripts/export_legacy.py BACKUP ADMIN_UUID data/migration-export`. Review import.sql and execute only on an empty business schema. Legacy quantities are stored in thousandths. Verify every row against verification.json, upload legacy PDFs to the private gate-passes bucket at their recorded paths, compare SHA-256 and mark pdf_ready. Do not commit exports. The browser JSON export is supplementary and excludes Auth accounts and PDF files.
 
-The owner chose the free plan for client review. `render.yaml` intentionally has no disk. **Records, accounts and server backups may disappear after a restart or deployment. Use fictional data only.** Download any backup you want to retain. This does not meet production data-retention requirements.
-
-1. Push this repository to GitHub.
-2. In Render, choose New → Blueprint and select `NightCrawler909/kadam_textiles`, or create a Docker Web Service from that repository. Select the **Free** instance.
-3. Use `render.yaml` environment variables. Set `ALLOWED_ORIGINS` to the exact assigned `https://…onrender.com` origin (no trailing slash). Render generates `SETUP_TOKEN`; keep it private and retrieve it from the service's Environment page for initial setup.
-4. Deploy. The Docker build compiles React, installs Python requirements and starts one FastAPI worker. `/api/health` must return `{"status":"ok"}`.
-5. Open the assigned HTTPS URL, use the setup token to create the administrator, and choose Settings → Add fictional sample records. Do not publish the password or setup token in GitHub.
-6. Verify login, both register types, PDF download and backup download from the hosted URL before sharing it with the client.
-
-If creating a service manually, set `ENVIRONMENT=production`, `DISPOSABLE_DEMO=true`, `DATA_DIR=/app/data`, a random secret `SETUP_TOKEN` and the exact `ALLOWED_ORIGINS`. Port is supplied by Render. Automatic disk migrations run at process startup, not at Docker build time.
-
-For real records, use `docs/render-persistent.yaml`: a paid instance, mounted disk at `/var/data`, `DATA_DIR=/var/data` and `DISPOSABLE_DEMO=false`. Confirm filesystem ownership for the non-root app user, restore the desired database, and verify persistence across a redeploy. Keep off-site downloaded backups. See [Render persistent disk documentation](https://render.com/docs/disks).
-
-## Checks
-
-```powershell
-.\.venv\Scripts\python -m pytest backend/tests -q
-cd frontend
-npm.cmd test
-npm.cmd run build
-npm.cmd audit
-```
-
-Backend tests cover setup/login/logout, authorization/CSRF/throttling, both register types, decimal validation, concurrent numbering, filtering, edits, deletion/restoration, PDF fields and pagination, immutable PDFs, backups/restore, reopened database persistence and settings. Frontend tests cover validation, setup, multi-row Weft entry, preservation after save failure and gate-pass review mapping. CI runs both suites and the production build.
-
-Visual PDF review uses Poppler: `pdftoppm -png -scale-to 1300 -singlefile sample.pdf preview`. The original photo does not establish exact paper dimensions; A4 portrait and final issuer details require a client paper-print review.
-
-## Further documentation
-
-- [Reference analysis and unresolved business details](docs/reference-analysis.md)
-- [Architecture, security and operating limits](docs/architecture.md)
-- [Future Windows packaging](docs/desktop-packaging.md)
-
-The Windows installer is intentionally outside this phase.
+Run supabase/tests/workflow.sql in a test project. Fixtures roll back. For concurrent acceptance, open three independent profiles, submit outward entries simultaneously and check unique GP numbers. Try receiving the same final balance in two sessions. Only one may succeed. Verify a read notification remains unread in another account. Inspect delivery logs and the inbox for each event, including a multi-page PDF. Never use live company data for these checks.

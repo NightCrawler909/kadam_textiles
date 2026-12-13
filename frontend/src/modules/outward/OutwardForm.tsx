@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useNavigate, useParams, Link } from "react-router-dom";
 import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -11,6 +11,7 @@ import { formSchema, blankItem, localDate, type FormValues } from "./schema";
 
 export default function OutwardForm({ kind }: { kind: Kind }) {
   const { id } = useParams();
+  const requestId = useRef(crypto.randomUUID());
   const nav = useNavigate(),
     toast = useToast();
   const [entry, setEntry] = useState<Entry | null>(null),
@@ -77,6 +78,8 @@ export default function OutwardForm({ kind }: { kind: Kind }) {
           body: JSON.stringify({
             ...data,
             outward_type: entry?.outward_type || kind,
+            request_id: requestId.current,
+            combined_intent: generate,
             updated_at: entry?.updated_at,
             items: data.items.map((i) => ({
               ...i,

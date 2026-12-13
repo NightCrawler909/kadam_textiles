@@ -9,6 +9,7 @@ import {
   RotateCcw,
 } from "lucide-react";
 import { api, download } from "../services/api";
+import { useUser } from "../hooks/useUser";
 import type { Entry } from "../types";
 import {
   Badge,
@@ -19,6 +20,7 @@ import {
   useToast,
 } from "../components/ui";
 export default function RecordDetail() {
+  const user = useUser();
   const { id } = useParams(),
     nav = useNavigate(),
     toast = useToast();
@@ -64,7 +66,7 @@ export default function RecordDetail() {
             <Printer size={16} />
             Print register
           </button>
-          {!entry.deleted_at && (
+          {user?.role === "admin" && !entry.deleted_at && (
             <Link className="button" to={`/${entry.outward_type}/${id}/edit`}>
               <Edit3 size={16} />
               Edit entry
@@ -94,7 +96,12 @@ export default function RecordDetail() {
         </div>
       </div>
       <ErrorBox error={error} />
-      {entry.deleted_at && (
+      {entry.gate_pass_id && (
+        <Link className="button" to={"/inward/" + entry.gate_pass_id}>
+          View return balances / Record inward
+        </Link>
+      )}
+      {user?.role === "admin" && entry.deleted_at && (
         <div className="notice no-print">
           This record is soft deleted. Its data and any issued gate pass remain
           available.
@@ -191,7 +198,7 @@ export default function RecordDetail() {
           Meter and Weight remain in this register even when omitted from the
           gate pass.
         </small>
-        {!entry.deleted_at && (
+        {user?.role === "admin" && !entry.deleted_at && (
           <button className="danger-text" onClick={() => setConfirm(true)}>
             <Trash2 size={16} />
             Delete entry
