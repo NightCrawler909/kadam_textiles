@@ -119,7 +119,7 @@ export default function Settings() {
                   onChange={(e) => update("company", "name", e.target.value)}
                 />
               </Field>
-              <Field label="Telephone">
+              <Field label="Telephone (optional)">
                 <input
                   maxLength={50}
                   value={settings.company.telephone}
@@ -128,8 +128,9 @@ export default function Settings() {
                   }
                 />
               </Field>
-              <Field label="Factory Address">
+              <Field label="Factory Address (required for confirmation)">
                 <textarea
+                  required={settings.company.confirmed}
                   maxLength={400}
                   rows={3}
                   value={settings.company.address}
@@ -158,13 +159,12 @@ export default function Settings() {
                   update("company", "confirmed", e.target.checked)
                 }
               />{" "}
-              I confirm the issuer name, factory address and telephone are
-              correct.
+              I confirm the issuer name and factory address are correct.
             </label>
             {!settings.company.confirmed && (
               <p className="muted">
-                Issuer name confirmed by the owner. Address and telephone still
-                need confirmation.{" "}
+                Confirm the company name and factory address, then save settings.
+                Telephone is optional.
               </p>
             )}
           </div>
@@ -345,3 +345,4 @@ export default function Settings() {
     </>
   );
 }
+
