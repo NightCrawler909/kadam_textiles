@@ -20,7 +20,8 @@ export async function receiptPdf(doc: Row) {
   let page = pdf.addPage([595, 842]),
     y = 0;
   function start() {
-    page.drawImage(logo, { x: 36, y: 770, width: 56, height: 40 });
+    const logoSize = logo.scaleToFit(56, 56);
+    page.drawImage(logo, { x: 36, y: 762, ...logoSize });
     page.drawText("KADAM GROUP OF TEXTILES", {
       x: 107,
       y: 793,

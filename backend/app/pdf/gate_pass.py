@@ -27,27 +27,37 @@ def render_pdf(snapshot, items):
     c = canvas.Canvas(output, pagesize=A4, invariant=1)
     c.setTitle("Gate Pass " + snapshot["gp_number"])
     left, right, top, bottom = 28, 567, 797, 42
-    widths = [40, 205, 65, 95, 134]
+    widths = [48, 196, 70, 85, 140]
     xs = [left]
     for w in widths:
         xs.append(xs[-1] + w)
     company = snapshot["company"]
     name = Paragraph(
         escape(company["name"].upper()),
-        ParagraphStyle("issuer", parent=BOLD, fontSize=17, leading=20, alignment=2),
+        ParagraphStyle("issuer", parent=BOLD, fontSize=14, leading=17, alignment=2),
     )
-    _, nh = name.wrap(365, 2000)
+    _, nh = name.wrap(400, 2000)
     address = paragraph(
         "Factory: " + (company["address"] or "Address pending confirmation"),
-        right - left - 14,
+        right - left - 24,
     )
-    _, ah = address.wrap(right - left - 14, 2000)
-    address_top = top - max(nh + 15, 40)
-    info_top = address_top - ah - 25
+    _, ah = address.wrap(right - left - 24, 2000)
+    address_top = top - max(58 + nh, 96 if company.get("use_logo") else 0) - 8
+    phone = paragraph("Tel. No. " + company["telephone"], 515) if company.get("telephone") else None
+    phone_height = phone.wrap(515, 2000)[1] if phone else 0
+    info_top = address_top - ah - phone_height - 12
     party = paragraph(snapshot["party_name"], right - left - 125)
     _, ph = party.wrap(right - left - 125, 2000)
     table_top = info_top - max(66, ph + 42)
-    capacity = table_top - 23 - 112
+    issuer = Paragraph(
+        escape("For " + company["name"].upper()),
+        ParagraphStyle("signature", parent=BOLD, alignment=2),
+    )
+    _, issuer_height = issuer.wrap(246, 2000)
+    signature_top = max(83, 60 + issuer_height)
+    remark_top = signature_top + 28
+    capacity = table_top - 26 - remark_top - 8
+    chunk_height = max(12, min(420, capacity - 12))
     pages = []
     rows = []
     used = 0
@@ -70,11 +80,11 @@ def render_pdf(snapshot, items):
                     remaining.append(None)
                     continue
                 _, h = p.wrap(w - 10, 2000)
-                if h <= 420:
+                if h <= chunk_height:
                     chunks.append(p)
                     remaining.append(None)
                 else:
-                    split = p.split(w - 10, 420)
+                    split = p.split(w - 10, chunk_height)
                     chunks.append(split[0])
                     remaining.append(split[1])
             height = (
@@ -93,32 +103,29 @@ def render_pdf(snapshot, items):
             rows.append((chunks, height))
             used += height
             cells = remaining
-    if rows:
+    if rows or not pages:
         pages.append(rows)
-    company = snapshot["company"]
     for page_num, rows in enumerate(pages, 1):
         c.setStrokeColorRGB(0, 0, 0)
         c.setLineWidth(0.8)
         c.rect(left, bottom, right - left, top - bottom)
-        c.setFont("Helvetica", 9)
-        c.drawRightString(right, 812, "Customer Copy")
-        c.setFont("Helvetica-Bold", 15)
-        c.drawString(left + 7, top - 20, "Gate Pass")
-        name.drawOn(c, right - 372, top - 8 - nh)
+        c.setFont("Helvetica-Bold", 10)
+        c.drawRightString(right - 12, top - 18, "Customer Copy")
+        c.setFont("Helvetica-Bold", 24)
+        c.drawRightString(right - 12, top - 44, "Gate Pass")
+        name.drawOn(c, right - 412, top - 51 - nh)
         if company.get("use_logo"):
             c.drawImage(
                 str(Path(__file__).resolve().parents[1] / "assets/logo.png"),
-                135, top - 35, width=44, height=32,
+                left + 12, top - 93, width=86, height=86,
                 mask="auto", preserveAspectRatio=True,
             )
-        address.drawOn(c, left + 7, address_top - ah)
-        c.setFont("Helvetica", 9)
-        c.drawRightString(
-            right - 7, info_top + 8, "Tel. No. " + (company["telephone"] or "—")
-        )
+        address.drawOn(c, left + 12, address_top - ah)
+        if phone:
+            phone.drawOn(c, left + 12, address_top - ah - phone_height)
         c.line(left, info_top, right, info_top)
         c.setFont("Helvetica-Bold", 10)
-        c.drawString(left + 8, info_top - 20, "GP No.")
+        c.drawString(left + 12, info_top - 20, "GP No.")
         c.drawString(right - 168, info_top - 20, "Date")
         c.setFont("Helvetica", 10)
         c.drawString(left + 65, info_top - 20, snapshot["gp_number"])
@@ -128,31 +135,36 @@ def render_pdf(snapshot, items):
             date.fromisoformat(snapshot["date"]).strftime("%d-%b-%Y"),
         )
         c.setFont("Helvetica-Bold", 10)
-        c.drawString(left + 8, info_top - 44, "Company Name")
+        c.drawString(left + 12, info_top - 44, "Company Name")
         party.drawOn(c, left + 118, info_top - 35 - ph)
         tabletop = table_top
+        c.setFillColorRGB(0.94, 0.95, 0.96)
+        c.rect(left + 0.4, tabletop - 26, right - left - 0.8, 26, stroke=0, fill=1)
+        c.setFillColorRGB(0, 0, 0)
         c.line(left, tabletop, right, tabletop)
         for x, w, title in zip(
             xs, widths, ["Sr. No.", "Item Name", "Quantity", "Ret./NonRet.", "Remark"]
         ):
             c.setFont("Helvetica-Bold", 10)
-            c.drawString(x + 5, tabletop - 16, title)
-        y = tabletop - 23
+            c.drawString(x + 5, tabletop - 17, title)
+        y = tabletop - 26
         c.line(left, y, right, y)
         for cells, height in rows:
             for x, w, p in zip(xs, widths, cells):
                 if p:
                     p.drawOn(c, x + 5, y - 6 - p.wrap(w - 10, 2000)[1])
             y -= height
-        c.line(left, 98, right, 98)
-        c.setFont("Helvetica", 10)
-        c.drawString(left + 8, 84, "Remark")
-        c.line(left, 73, right, 73)
+            c.setStrokeColorRGB(0.84, 0.86, 0.88)
+            c.setLineWidth(0.4)
+            c.line(left + 5, y, right - 5, y)
+        c.setStrokeColorRGB(0, 0, 0)
+        c.setLineWidth(0.8)
+        c.line(left, remark_top, right, remark_top)
         c.setFont("Helvetica-Bold", 10)
-        c.drawString(left + 8, 55, "Receiver's Signature")
-        c.drawString(right - 255, 55, "For")
-        footer = paragraph(company["name"].upper(), 225, True)
-        footer.drawOn(c, right - 232, 48)
+        c.drawString(left + 12, remark_top - 17, "Remark")
+        c.line(left, signature_top, right, signature_top)
+        c.drawString(left + 12, 54, "Receiver's Signature")
+        issuer.drawOn(c, right - 258, 52)
         c.setFont("Helvetica", 8)
         c.drawRightString(right, 28, f"Page {page_num} of {len(pages)}")
         if snapshot.get("demo"):
