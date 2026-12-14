@@ -24,8 +24,8 @@ type Snapshot = {
   };
   demo?: boolean;
 };
-// Same A4 coordinates, column widths, fonts and signature/footer positions as ReportLab.
-const widths = [40, 205, 65, 95, 134],
+// Keep the A4 layout aligned with the legacy ReportLab renderer.
+const widths = [48, 196, 70, 85, 140],
   left = 28,
   right = 567,
   top = 797,
@@ -88,8 +88,7 @@ export async function renderGatePass(
         Uint8Array.from(atob(logoBase64), (c) => c.charCodeAt(0)),
       )
     : null;
-  const nameLines = wrap(s.company.name.toUpperCase(), bold, 17, 365),
-    nh = nameLines.length * 20;
+  const nameLines = wrap(s.company.name.toUpperCase(), bold, 14, 400);
   const addressLines = wrap(
       "Factory: " + (s.company.address || "Address pending confirmation"),
       regular,
@@ -97,16 +96,23 @@ export async function renderGatePass(
       525,
     ),
     ah = addressLines.length * 12;
-  const addressTop = top - Math.max(nh + 15, 40),
-    infoTop = addressTop - ah - 25;
+  const addressTop = top - Math.max(58 + nameLines.length * 17, logo ? 96 : 0) - 8;
+  const phoneLines = s.company.telephone
+    ? wrap("Tel. No. " + s.company.telephone, regular, 10, 515)
+    : [];
+  const infoTop = addressTop - ah - phoneLines.length * 12 - 12;
   const partyLines = wrap(s.party_name, regular, 10, 414),
     tableTop = infoTop - Math.max(66, partyLines.length * 12 + 42),
-    bodyTop = tableTop - 23,
-    capacity = bodyTop - 112;
+    bodyTop = tableTop - 26,
+    issuerLines = wrap("For " + s.company.name.toUpperCase(), bold, 10, 246),
+    signatureTop = Math.max(83, 60 + issuerLines.length * 12),
+    remarkTop = signatureTop + 28,
+    capacity = bodyTop - remarkTop - 8;
   type Row = { cells: string[][]; height: number };
   const pages: Row[][] = [];
   let rows: Row[] = [],
     used = 0;
+  const linesPerChunk = Math.max(1, Math.floor(Math.min(420, capacity - 12) / 12));
   items.forEach((item, n) => {
     const values = [
       String(n + 1),
@@ -118,7 +124,7 @@ export async function renderGatePass(
     let cells = values.map((v, i) => wrap(v, regular, 10, widths[i] - 10));
     while (cells.some((x) => x.length)) {
       const chunks = cells.map((x) =>
-        x.slice(0, Math.floor(Math.min(420, capacity - 12) / 12)),
+        x.slice(0, linesPerChunk),
       );
       const height = Math.max(...chunks.map((x) => x.length)) * 12 + 12;
       if (used + height > capacity && rows.length) {
@@ -131,7 +137,7 @@ export async function renderGatePass(
       cells = cells.map((x, i) => x.slice(chunks[i].length));
     }
   });
-  if (rows.length) pages.push(rows);
+  if (rows.length || !pages.length) pages.push(rows);
   const text = (
     p: PDFPage,
     value: string,
@@ -173,24 +179,23 @@ export async function renderGatePass(
         thickness: 0.8,
         color: rgb(0, 0, 0),
       });
-    rightText(p, "Customer Copy", right, 812, 9);
-    text(p, "Gate Pass", left + 7, top - 20, 15, bold);
+    rightText(p, "Customer Copy", right - 12, top - 18, 10, bold);
+    rightText(p, "Gate Pass", right - 12, top - 44, 24, bold);
     nameLines.forEach((line, i) =>
-      rightText(p, line, right - 7, top - 8 - 17 - i * 20, 17, bold),
+      rightText(p, line, right - 12, top - 64 - i * 17, 14, bold),
     );
-    if (logo) p.drawImage(logo, { x: 135, y: top - 35, width: 44, height: 32 });
+    if (logo) {
+      const size = logo.scaleToFit(86, 86);
+      p.drawImage(logo, { x: left + 12, y: top - 7 - size.height, ...size });
+    }
     addressLines.forEach((line, i) =>
-      text(p, line, left + 7, addressTop - 10 - i * 12),
+      text(p, line, left + 12, addressTop - 10 - i * 12),
     );
-    rightText(
-      p,
-      "Tel. No. " + (s.company.telephone || "—"),
-      right - 7,
-      infoTop + 8,
-      9,
+    phoneLines.forEach((line, i) =>
+      text(p, line, left + 12, addressTop - ah - 10 - i * 12),
     );
     line(infoTop);
-    text(p, "GP No.", left + 8, infoTop - 20, 10, bold);
+    text(p, "GP No.", left + 12, infoTop - 20, 10, bold);
     text(p, s.gp_number, left + 65, infoTop - 20);
     text(p, "Date", right - 168, infoTop - 20, 10, bold);
     const date = new Date(s.date + "T12:00:00Z");
@@ -214,16 +219,23 @@ export async function renderGatePass(
       "-" +
       date.getUTCFullYear();
     rightText(p, dateText, right - 8, infoTop - 20);
-    text(p, "Company Name", left + 8, infoTop - 44, 10, bold);
+    text(p, "Company Name", left + 12, infoTop - 44, 10, bold);
     partyLines.forEach((line, i) =>
       text(p, line, left + 118, infoTop - 45 - i * 12),
     );
+    p.drawRectangle({
+      x: left + 0.4,
+      y: bodyTop,
+      width: right - left - 0.8,
+      height: tableTop - bodyTop,
+      color: rgb(0.94, 0.95, 0.96),
+    });
     line(tableTop);
     line(bodyTop);
     let x = left;
     ["Sr. No.", "Item Name", "Quantity", "Ret./NonRet.", "Remark"].forEach(
       (label, i) => {
-        text(p, label, x + 5, tableTop - 16, 10, bold);
+        text(p, label, x + 5, tableTop - 17, 10, bold);
         x += widths[i];
       },
     );
@@ -235,15 +247,19 @@ export async function renderGatePass(
         x += widths[i];
       });
       y -= row.height;
+      p.drawLine({
+        start: { x: left + 5, y },
+        end: { x: right - 5, y },
+        thickness: 0.4,
+        color: rgb(0.84, 0.86, 0.88),
+      });
     });
-    line(98);
-    text(p, "Remark", left + 8, 84);
-    line(73);
-    text(p, "Receiver's Signature", left + 8, 55, 10, bold);
-    text(p, "For", right - 255, 55, 10, bold);
-    const footer = wrap(s.company.name.toUpperCase(), bold, 10, 225);
-    footer.forEach((line, i) =>
-      text(p, line, right - 232, 48 + (footer.length - 1 - i) * 12, 10, bold),
+    line(remarkTop);
+    text(p, "Remark", left + 12, remarkTop - 17, 10, bold);
+    line(signatureTop);
+    text(p, "Receiver's Signature", left + 12, 54, 10, bold);
+    issuerLines.forEach((line, i) =>
+      rightText(p, line, right - 12, 54 + (issuerLines.length - 1 - i) * 12, 10, bold),
     );
     rightText(p, `Page ${index + 1} of ${pages.length}`, right, 28, 8);
     if (s.demo) text(p, "DEMONSTRATION • Fictional records only", left, 28, 8);

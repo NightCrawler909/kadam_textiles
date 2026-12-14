@@ -43,7 +43,8 @@ export interface GatePass {
     party_name: string;
     outward_type: Kind;
     source_updated_at: string;
-    company: { name: string; address: string; telephone: string };
+    company: { name: string; address: string; telephone: string; use_logo?: boolean };
+    demo?: boolean;
   };
   items: PassItem[];
 }

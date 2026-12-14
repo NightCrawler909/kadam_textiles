@@ -1,5 +1,15 @@
 import { supabase } from "../utils/supabase";
 import type { Entry, GatePass } from "../types";
+async function customerCopy(snapshot: GatePass["snapshot"], items: GatePass["items"]) {
+  const { renderGatePass } = await import("../../../supabase/functions/_shared/pdf.ts");
+  const bytes = await renderGatePass({
+    ...snapshot,
+    gp_number: String(snapshot.gp_number),
+    company: { ...snapshot.company, use_logo: snapshot.company.use_logo ?? true },
+  }, items);
+  return new Blob([new Uint8Array(bytes)], { type: "application/pdf" });
+}
+
 export function setCsrf(_value: string) {} // Compatibility for existing UI; Supabase uses JWTs.
 export async function profile() {
   const {
@@ -208,9 +218,29 @@ export async function api<T = any>(
     return (await rpc("entry_document", { entry: Number(restore[1]) })) as T;
   }
   const generate = pathname.match(/^\/entries\/(\d+)\/gate-pass(\/preview)?$/);
+  if (generate?.[2]) {
+    // Keep issuer confirmation, item membership and revision checks on the server.
+    // Older Edge deployments return a PDF instead of the requested render data.
+    const preview = await edge<GatePass | Blob>("gate-pass", {
+      action: "preview", entry_id: Number(generate[1]), payload: body, render_data: true,
+    });
+    if (!(preview instanceof Blob)) return await customerCopy(preview.snapshot, preview.items) as T;
+    const [entry, issuer] = await Promise.all([
+      rpc<Entry>("entry_document", { entry: Number(generate[1]) }),
+      supabase.from("company_settings").select("name,address,telephone,use_logo,confirmed").eq("id", 1).single(),
+    ]);
+    if (issuer.error) throw new Error(issuer.error.message);
+    if (entry.updated_at !== body.source_updated_at) throw new Error("Outward changed. Reload the preview.");
+    return await customerCopy({ ...entry, company: issuer.data, demo: !issuer.data.confirmed, source_updated_at: entry.updated_at }, body.items) as T;
+  }
+  const copy = pathname.match(/^\/gate-passes\/(\d+)\/customer-copy$/);
+  if (copy) {
+    const pass = await rpc<GatePass>("gate_pass_document", { pass_id: Number(copy[1]) });
+    return await customerCopy(pass.snapshot, pass.items) as T;
+  }
   if (generate)
     return (await edge("gate-pass", {
-      action: generate[2] ? "preview" : "generate",
+      action: "generate",
       entry_id: Number(generate[1]),
       payload: body,
       request_id: body.request_id,

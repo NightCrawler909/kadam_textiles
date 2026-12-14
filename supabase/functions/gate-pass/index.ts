@@ -81,10 +81,9 @@ Deno.serve(async (req) => {
         throw new Error("Company settings are unavailable.");
       if (!company.confirmed && !settings.prototype)
         throw new Error("Confirm issuer details in Settings.");
-      const bytes = await renderGatePass(
-        { ...entry, company, demo: settings.prototype },
-        payload.items,
-      );
+      const snapshot = { ...entry, company, demo: settings.prototype };
+      if (body.render_data === true) return json({ snapshot, items: payload.items });
+      const bytes = await renderGatePass(snapshot, payload.items);
       return new Response(new Uint8Array(bytes).buffer, {
         headers: {
           ...cors,
