@@ -27,7 +27,7 @@ type Snapshot = {
   demo?: boolean;
 };
 // Same A4 coordinates, column widths, fonts and signature/footer positions as ReportLab.
-export const WEIGHT_LAYOUT = "Gate pass with item weights in kg";
+export const WEIGHT_LAYOUT = "Gate pass with item weights in kg v2";
 const left = 28,
   right = 567,
   top = 797,
@@ -122,7 +122,7 @@ export async function renderGatePass(
       String(n + 1),
       item.description,
       item.quantity === null ? "" : String(item.quantity),
-      ...(showWeight ? [item.original_weight == null ? "" : `${item.original_weight} kg`] : []),
+      ...(showWeight ? [item.original_weight == null ? "" : `${Number(item.original_weight).toFixed(3)} kg`] : []),
       item.return_type,
       item.remark,
     ];
@@ -270,4 +270,6 @@ export async function renderGatePass(
   });
   return doc.save();
 }
+
+
 

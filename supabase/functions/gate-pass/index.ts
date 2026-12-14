@@ -81,15 +81,27 @@ Deno.serve(async (req) => {
         throw new Error("Company settings are unavailable.");
       if (!company.confirmed && !settings.prototype)
         throw new Error("Confirm issuer details in Settings.");
-      const weights = new Map<number, string | number | null>(
-        entry.items.map((item: { id: number; weight: string | number | null }) => [item.id, item.weight]),
+      const { data: originalItems, error: itemError } = await admin
+        .from("outward_items")
+        .select("id,weight")
+        .eq("entry_id", Number(body.entry_id))
+        .eq("active", true);
+      if (itemError || !originalItems || originalItems.length !== payload.items.length)
+        throw new Error("Unable to verify original item weights.");
+      const weights = new Map(
+        originalItems.map((item) => [Number(item.id), item.weight]),
       );
-      const bytes = await renderGatePass(
-        { ...entry, company, demo: settings.prototype },
-        payload.items.map((item) => ({
+      const renderItems = payload.items.map((item) => {
+        if (!weights.has(item.outward_item_id))
+          throw new Error("Gate pass item no longer matches the outward entry.");
+        return {
           ...item,
           original_weight: weights.get(item.outward_item_id),
-        })),
+        };
+      });
+      const bytes = await renderGatePass(
+        { ...entry, company, demo: settings.prototype },
+        renderItems,
       );
       return new Response(new Uint8Array(bytes).buffer, {
         headers: {
@@ -119,3 +131,4 @@ Deno.serve(async (req) => {
     return failure(error);
   }
 });
+
