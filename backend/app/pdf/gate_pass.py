@@ -106,6 +106,8 @@ def render_pdf(snapshot, items):
             rows.append((chunks, height))
             used += height
             cells = remaining
+            if any(cells[1:]):
+                cells[0] = paragraph(str(index), widths[0] - 10)
     if rows or not pages:
         pages.append(rows)
     for page_num, rows in enumerate(pages, 1):
