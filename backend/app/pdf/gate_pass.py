@@ -8,7 +8,7 @@ from reportlab.lib.styles import ParagraphStyle
 from reportlab.platypus import Paragraph
 
 STYLE = ParagraphStyle(
-    "body", fontName="Helvetica", fontSize=10, leading=12, splitLongWords=True
+    "body", fontName="Helvetica", fontSize=12, leading=15, splitLongWords=True
 )
 BOLD = ParagraphStyle("bold", parent=STYLE, fontName="Helvetica-Bold")
 
@@ -34,7 +34,7 @@ def render_pdf(snapshot, items):
     company = snapshot["company"]
     name = Paragraph(
         escape(company["name"].upper()),
-        ParagraphStyle("issuer", parent=BOLD, fontSize=14, leading=17, alignment=2),
+        ParagraphStyle("issuer", parent=BOLD, fontSize=16, leading=20, alignment=2),
     )
     _, nh = name.wrap(400, 2000)
     address = paragraph(
@@ -48,7 +48,10 @@ def render_pdf(snapshot, items):
     info_top = address_top - ah - phone_height - 12
     party = paragraph(snapshot["party_name"], right - left - 125)
     _, ph = party.wrap(right - left - 125, 2000)
-    table_top = info_top - max(66, ph + 42)
+    receiver = paragraph(snapshot.get("receiver_name") or "—", right - left - 125)
+    _, rh = receiver.wrap(right - left - 125, 2000)
+    receiver_y = info_top - 44 - ph - 8
+    table_top = receiver_y - rh - 8
     issuer = Paragraph(
         escape("For " + company["name"].upper()),
         ParagraphStyle("signature", parent=BOLD, alignment=2),
@@ -103,15 +106,17 @@ def render_pdf(snapshot, items):
             rows.append((chunks, height))
             used += height
             cells = remaining
+            if any(cells[1:]):
+                cells[0] = paragraph(str(index), widths[0] - 10)
     if rows or not pages:
         pages.append(rows)
     for page_num, rows in enumerate(pages, 1):
         c.setStrokeColorRGB(0, 0, 0)
         c.setLineWidth(0.8)
         c.rect(left, bottom, right - left, top - bottom)
-        c.setFont("Helvetica-Bold", 10)
+        c.setFont("Helvetica-Bold", 12)
         c.drawRightString(right - 12, top - 18, "Customer Copy")
-        c.setFont("Helvetica-Bold", 24)
+        c.setFont("Helvetica-Bold", 26)
         c.drawRightString(right - 12, top - 44, "Gate Pass")
         name.drawOn(c, right - 412, top - 51 - nh)
         if company.get("use_logo"):
@@ -124,19 +129,21 @@ def render_pdf(snapshot, items):
         if phone:
             phone.drawOn(c, left + 12, address_top - ah - phone_height)
         c.line(left, info_top, right, info_top)
-        c.setFont("Helvetica-Bold", 10)
+        c.setFont("Helvetica-Bold", 12)
         c.drawString(left + 12, info_top - 20, "GP No.")
         c.drawString(right - 168, info_top - 20, "Date")
-        c.setFont("Helvetica", 10)
+        c.setFont("Helvetica", 12)
         c.drawString(left + 65, info_top - 20, snapshot["gp_number"])
         c.drawRightString(
             right - 8,
             info_top - 20,
             date.fromisoformat(snapshot["date"]).strftime("%d-%b-%Y"),
         )
-        c.setFont("Helvetica-Bold", 10)
+        c.setFont("Helvetica-Bold", 12)
         c.drawString(left + 12, info_top - 44, "Company Name")
         party.drawOn(c, left + 118, info_top - 35 - ph)
+        c.drawString(left + 12, receiver_y, "Receiver Name")
+        receiver.drawOn(c, left + 118, receiver_y + 11 - rh)
         tabletop = table_top
         c.setFillColorRGB(0.94, 0.95, 0.96)
         c.rect(left + 0.4, tabletop - 26, right - left - 0.8, 26, stroke=0, fill=1)
@@ -145,7 +152,7 @@ def render_pdf(snapshot, items):
         for x, w, title in zip(
             xs, widths, ["Sr. No.", "Item Name", "Quantity", "Ret./NonRet.", "Remark"]
         ):
-            c.setFont("Helvetica-Bold", 10)
+            c.setFont("Helvetica-Bold", 12)
             c.drawString(x + 5, tabletop - 17, title)
         y = tabletop - 26
         c.line(left, y, right, y)
@@ -160,7 +167,7 @@ def render_pdf(snapshot, items):
         c.setStrokeColorRGB(0, 0, 0)
         c.setLineWidth(0.8)
         c.line(left, remark_top, right, remark_top)
-        c.setFont("Helvetica-Bold", 10)
+        c.setFont("Helvetica-Bold", 12)
         c.drawString(left + 12, remark_top - 17, "Remark")
         c.line(left, signature_top, right, signature_top)
         c.drawString(left + 12, 54, "Receiver's Signature")

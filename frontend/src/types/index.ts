@@ -43,6 +43,7 @@ export interface GatePass {
     party_name: string;
     outward_type: Kind;
     source_updated_at: string;
+    receiver_name?: string | null;
     company: { name: string; address: string; telephone: string; use_logo?: boolean };
     demo?: boolean;
   };
@@ -59,6 +60,8 @@ export interface Settings {
   preferences: {
     retention_months: 12 | 24;
     admin_notification_email: string;
+    notification_email_2?: string | null;
+    notification_email_3?: string | null;
     shared_numbering: boolean;
     next_shared: number;
     next_material: number;

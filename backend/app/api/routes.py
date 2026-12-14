@@ -423,6 +423,7 @@ def make_snapshot(db, e):
         "gp_number": e.gp_number,
         "date": e.date.isoformat(),
         "party_name": e.party_name,
+        "receiver_name": e.receiver_name,
         "outward_type": e.outward_type,
         "source_updated_at": e.updated_at.isoformat(),
         "company": object_data(company, ("id",)),

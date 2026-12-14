@@ -236,6 +236,11 @@ export async function api<T = any>(
   const copy = pathname.match(/^\/gate-passes\/(\d+)\/customer-copy$/);
   if (copy) {
     const pass = await rpc<GatePass>("gate_pass_document", { pass_id: Number(copy[1]) });
+    if (!("receiver_name" in pass.snapshot)) {
+      const entry = await rpc<Entry>("entry_document", { entry: pass.entry_id });
+      if (entry.updated_at === pass.snapshot.source_updated_at)
+        pass.snapshot.receiver_name = entry.receiver_name;
+    }
     return await customerCopy(pass.snapshot, pass.items) as T;
   }
   if (generate)

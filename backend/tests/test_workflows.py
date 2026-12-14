@@ -316,7 +316,7 @@ def test_pdf_long_rows_pagination(auth):
     for p in reader.pages:
         assert "Customer Copy" in p.extract_text()
         assert "Receiver's Signature" in p.extract_text()
-    assert "34" in reader.pages[-1].extract_text()
+    assert "35" in reader.pages[-1].extract_text()
 
 
 def test_confirmed_company_required_outside_demo(auth, monkeypatch):
