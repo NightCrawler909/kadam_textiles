@@ -59,6 +59,8 @@ export interface Settings {
   preferences: {
     retention_months: 12 | 24;
     admin_notification_email: string;
+    notification_email_2?: string | null;
+    notification_email_3?: string | null;
     shared_numbering: boolean;
     next_shared: number;
     next_material: number;

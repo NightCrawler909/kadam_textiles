@@ -209,7 +209,7 @@ export default function OutwardForm({ kind }: { kind: Kind }) {
                       ] as const
                     ).map((key) => (
                       <td key={key}>
-                        {key === "description" && <select aria-label={`Stock product row ${index+1}`} {...register(`items.${index}.stock_product_id`)} onChange={e=>{setValue(`items.${index}.stock_product_id`,e.target.value,{shouldDirty:true});const p=products.find(p=>String(p.id)===e.target.value);if(p)setValue(`items.${index}.description`,p.name,{shouldDirty:true});}}><option value="">Manual item (not stock tracked)</option>{products.filter(p=>p.kind===kind).map(p=><option key={p.id} value={p.id}>{p.name} · {p.available} {p.unit} available</option>)}</select>}
+                        {key === "description" && <select aria-label={`Stock product row ${index+1}`} {...register(`items.${index}.stock_product_id`)} onChange={e=>{setValue(`items.${index}.stock_product_id`,e.target.value,{shouldDirty:true});const p=products.find(p=>String(p.id)===e.target.value);if(p)setValue(`items.${index}.description`,p.name,{shouldDirty:true});}}><option value="">Match stock by description</option>{products.filter(p=>p.kind===kind).map(p=><option key={p.id} value={p.id}>{p.name} · {p.available} {p.unit} available</option>)}</select>}
                         {key === "description" || key === "remarks" ? (
                           <textarea
                             rows={2}

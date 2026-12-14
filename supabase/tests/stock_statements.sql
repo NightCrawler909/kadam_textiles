@@ -33,6 +33,24 @@ begin
  r:=record_inward(gid,p,gen_random_uuid());if r->>'settlement_status'<>'Completed' then raise exception 'Full receipt failed';end if;
  select value into stock from jsonb_array_elements(company_stock()) where (value->>'id')::bigint=product;
  if (stock->>'available')::numeric<>20 then raise exception 'Stock completion failed';end if;
+ -- Typed descriptions must use the same movement for dispatch and receipt.
+ perform save_settings(jsonb_set(get_settings(),'{preferences}',(get_settings()->'preferences') ||
+   '{"notification_email_2":"two@example.invalid","notification_email_3":"three@example.invalid"}'::jsonb));
+ p:=jsonb_build_object('outward_type','weft','date',current_date,'party_name','Stock matching test',
+   'items',jsonb_build_array(jsonb_build_object('description','Sending QA WEFT-product for service','nos','5')));
+ e:=save_outward(p,gen_random_uuid());
+ if not exists(select 1 from email_outbox where event_key='outward:'||(e->>'id')
+   and additional_recipients=array['two@example.invalid','three@example.invalid']) then
+   raise exception 'Additional notification recipients missing';end if;
+ g:=prepare_gate_pass((e->>'id')::bigint,jsonb_build_object('source_updated_at',e->>'updated_at','items',
+   jsonb_build_array(jsonb_build_object('outward_item_id',e#>>'{items,0,id}','description','Service item',
+   'quantity','5','return_type','Return'))),gen_random_uuid());
+ perform record_inward((g->>'id')::bigint,jsonb_build_object('inward_date',current_date,'received_from','Test party',
+   'receiver_name','Test receiver','receiver_mobile','9999999999','items',jsonb_build_array(jsonb_build_object(
+   'gate_pass_item_id',g#>>'{items,0,id}','received_nos','2'))),gen_random_uuid());
+ select value into strict stock from jsonb_array_elements(company_stock()) where (value->>'id')::bigint=product;
+ if (stock->>'sent')::numeric<>15 or (stock->>'returned')::numeric<>12 or (stock->>'available')::numeric<>17 then
+   raise exception 'Description-matched dispatch and receipt totals incorrect: %',stock;end if;
  perform read_notifications(null);
  if not exists(select 1 from notification_reads) then raise exception 'Read states missing';end if;
  perform set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000102',true);

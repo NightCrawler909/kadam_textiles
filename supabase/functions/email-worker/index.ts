@@ -75,7 +75,7 @@ Deno.serve(async (req) => {
           signal: AbortSignal.timeout(25000),
           body: JSON.stringify({
             sender: { email: sender, name: senderName },
-            to: [{ email: job.recipient }],
+            to: [job.recipient, ...(job.additional_recipients ?? [])].map((email: string) => ({ email })),
             subject: job.subject,
             htmlContent: emailHtml(job.subject, job.payload, job.event_key),
             attachment: attachments,

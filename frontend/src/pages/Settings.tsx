@@ -253,6 +253,12 @@ export default function Settings() {
                 }
               />
             </Field>
+            {(["notification_email_2", "notification_email_3"] as const).map((key, index) => (
+              <Field key={key} label={`Notification recipient ${index + 2} email (optional)`}>
+                <input type="email" value={settings.preferences[key] ?? ""}
+                  onChange={(event) => update("preferences", key, event.target.value)} />
+              </Field>
+            ))}
             <Field label="Minimum retention period">
               <select
                 value={settings.preferences.retention_months}
