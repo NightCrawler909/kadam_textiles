@@ -58,7 +58,7 @@ export default function Dashboard() {
           })}
         </span>
       </div>
-      <section className="panel settings-body"><h2>Everyday tasks</h2><div className="actions"><Link className="button primary" to="/material/new">Send material</Link><Link className="button primary" to="/weft/new">Send weft</Link><Link className="button" to="/inward">Receive material return</Link><Link className="button" to="/weft-inward">Receive weft return</Link><Link className="button" to="/gate-passes">Find party / Print statement</Link><Link className="button" to="/stock">View stock</Link></div></section>
+      <section className="panel everyday-tasks"><h2>Everyday tasks</h2><div className="everyday-task-grid"><Link className="button primary" to="/material/new">Send material</Link><Link className="button primary" to="/weft/new">Send weft</Link><Link className="button" to="/inward">Receive material return</Link><Link className="button" to="/weft-inward">Receive weft return</Link><Link className="button" to="/gate-passes">Find party / Print statement</Link><Link className="button" to="/stock">View stock</Link></div></section>
       <div className="stats">
         {[
           {

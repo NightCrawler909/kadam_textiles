@@ -1393,7 +1393,35 @@ td strong {
 .content input, .content select, .content textarea, .content button, .content .button { font-size: 16px; min-height: 44px; }
 .content td, .content p { font-size: 15px; }
 .page-heading .eyebrow, .workspace-label { display: none; }
-.sidebar .brand { padding-top: 18px; padding-bottom: 18px; }
+.sidebar { overflow-y: auto; }
+.sidebar .brand {
+  height: auto;
+  min-height: 119px;
+  flex-shrink: 0;
+  padding: 8px 18px 24px;
+  margin-bottom: 12px;
+}
+.sidebar nav { flex-shrink: 0; }
+.sidebar-bottom { flex-shrink: 0; padding-top: 24px; }
+.everyday-tasks { padding: 24px; }
+.everyday-tasks h2 { margin-bottom: 20px; }
+.everyday-task-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 14px;
+}
+.everyday-task-grid .button {
+  min-width: 0;
+  min-height: 54px;
+  padding: 14px 18px;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.45;
+}
+@media (max-width: 600px) {
+  .everyday-tasks { padding: 20px; }
+  .everyday-task-grid { grid-template-columns: 1fr; gap: 12px; }
+}
 @media print {
  body.printing-statement .sidebar, body.printing-statement .topbar, body.printing-statement .app-footer,
  body.printing-statement .content > :not(.party-statement), body.printing-statement .no-print { display: none !important; }
