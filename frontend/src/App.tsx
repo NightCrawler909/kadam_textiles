@@ -162,6 +162,8 @@ export default function App() {
     ["/records", "All Outward Records", ClipboardList],
     ["/gate-passes", "Gate Pass History", FileCheck2],
     ["/inward", "Material Inward", Package],
+    ["/weft-inward", "Weft Inward", Layers3],
+    ["/stock", "Company Stock", Package],
     ["/notifications", "Notifications", ClipboardList],
     ...(user?.role === "admin"
       ? ([
@@ -189,7 +191,7 @@ export default function App() {
             OUTWARD MANAGEMENT<span>UNIT NO. II</span>
           </div>
           <nav>
-            {links.map(([path, label, Icon]) => (
+            {links.filter(([path])=>!["/employees","/email-logs","/settings","/notifications","/records"].includes(path)).map(([path, label, Icon]) => (
               <NavLink
                 key={path}
                 to={path}
@@ -201,6 +203,7 @@ export default function App() {
                 {label}
               </NavLink>
             ))}
+            <details className="more-menu"><summary>More options</summary>{links.filter(([path])=>["/employees","/email-logs","/settings","/notifications","/records"].includes(path)).map(([path,label,Icon])=><NavLink key={path} to={path} onClick={()=>setMenu(false)}><Icon size={19}/>{label}</NavLink>)}</details>
           </nav>
           <div className="sidebar-bottom">
             <div className="workspace-status">
@@ -265,3 +268,4 @@ export default function App() {
     </UserContext.Provider>
   );
 }
+

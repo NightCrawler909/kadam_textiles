@@ -46,8 +46,8 @@ export default function Dashboard() {
       <div className="page-heading">
         <div>
           <span className="eyebrow">YOUR WORKSPACE AT A GLANCE</span>
-          <h1>Dashboard</h1>
-          <p>Keep every dispatch in order.</p>
+          <h1>Home</h1>
+          <p>Choose what you want to do.</p>
         </div>
         <span className="today">
           <Clock3 size={16} />
@@ -58,6 +58,7 @@ export default function Dashboard() {
           })}
         </span>
       </div>
+      <section className="panel settings-body"><h2>Everyday tasks</h2><div className="actions"><Link className="button primary" to="/material/new">Send material</Link><Link className="button primary" to="/weft/new">Send weft</Link><Link className="button" to="/inward">Receive material return</Link><Link className="button" to="/weft-inward">Receive weft return</Link><Link className="button" to="/gate-passes">Find party / Print statement</Link><Link className="button" to="/stock">View stock</Link></div></section>
       <div className="stats">
         {[
           {
@@ -222,3 +223,4 @@ export default function Dashboard() {
     </>
   );
 }
+

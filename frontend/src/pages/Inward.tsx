@@ -13,7 +13,9 @@ const today = () =>
     month: "2-digit",
     day: "2-digit",
   }).format(new Date());
-export default function Inward() {
+export default function Inward({kind="material"}:{kind?:"material"|"weft"}) {
+  const base=kind==="weft"?"/weft-inward":"/inward";
+  const label=kind==="weft"?"Weft Inward":"Material Inward";
   const { id } = useParams(),
     user = useUser(),
     toast = useToast();
@@ -115,7 +117,7 @@ export default function Inward() {
       <>
         <div className="page-heading">
           <div>
-            <h1>Material Inward</h1>
+            <h1>{label}</h1>
             <p>Receive returnable material against its original gate pass.</p>
           </div>
         </div>
@@ -161,6 +163,7 @@ export default function Inward() {
               {rows
                 .filter(
                   (r) =>
+                    r.snapshot.outward_type === kind &&
                     (!status || r.settlement_status === status) &&
                     `${r.snapshot.gp_number} ${r.snapshot.party_name}`
                       .toLowerCase()
@@ -174,7 +177,7 @@ export default function Inward() {
                     <td>{r.settlement_status}</td>
                     <td>{r.system_remark}</td>
                     <td>
-                      <Link to={"/inward/" + r.id}>View / Receive</Link>
+                      <Link to={base + "/" + r.id}>View / Receive</Link>
                     </td>
                   </tr>
                 ))}
@@ -189,7 +192,7 @@ export default function Inward() {
   );
   return (
     <>
-      <Link to="/inward">← Material Inward</Link>
+      <Link to={base}>← {label}</Link>
       <div className="page-heading">
         <div>
           <h1>Gate Pass #{doc.snapshot.gp_number}</h1>
@@ -461,3 +464,4 @@ function ReceiptRows({
     </>
   );
 }
+

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Download, Printer, Search } from "lucide-react";
+import { Download, Printer } from "lucide-react";
 import { api, download, openPdf } from "../services/api";
 import type { GatePass } from "../types";
 import {
@@ -11,6 +11,7 @@ import {
   formatDate,
   useToast,
 } from "../components/ui";
+import PartyStatement from "../components/PartyStatement";
 export default function GatePassHistory() {
   const [passes, setPasses] = useState<GatePass[] | null>(null),
     [query, setQuery] = useState(""),
@@ -31,18 +32,10 @@ export default function GatePassHistory() {
         </div>
       </div>
       <ErrorBox error={error} />
+      <div className="filters"><label>Search by party name, item or GP number<input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Type a party name" /></label></div>
+      <PartyStatement search={query} />
       <section className="panel">
-        <div className="filters">
-          <label className="search">
-            <Search size={18} />
-            <input
-              placeholder="Search gate pass no. or company"
-              aria-label="Search gate passes"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-            />
-          </label>
-        </div>
+        <header><h2>Individual gate pass PDFs</h2></header>
         {!passes ? (
           <Loading />
         ) : passes.length ? (
@@ -116,3 +109,4 @@ export default function GatePassHistory() {
     </>
   );
 }
+

@@ -28,7 +28,7 @@ export async function receiptPdf(doc: Row) {
       size: 15,
       color: ink,
     });
-    page.drawText("MATERIAL INWARD RECEIPT", {
+    page.drawText(s.outward_type === "weft" ? "WEFT INWARD RECEIPT" : "MATERIAL INWARD RECEIPT", {
       x: 107,
       y: 773,
       font: bold,
@@ -185,3 +185,4 @@ export async function ensureReceipt(
   if (!concurrent.data) throw Error("Receipt storage unavailable");
   return new Uint8Array(await concurrent.data.arrayBuffer());
 }
+

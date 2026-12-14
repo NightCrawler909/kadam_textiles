@@ -1,0 +1,11 @@
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { rpc } from '../services/api';
+import { ErrorBox, formatDate } from './ui';
+export default function PartyStatement({search='',kind='',from='',to=''}:{search?:string;kind?:string;from?:string;to?:string}) {
+ const [rows,setRows]=useState<any[]>([]),[error,setError]=useState(''),[loading,setLoading]=useState(true);
+ useEffect(()=>{let active=true;setLoading(true);const timer=setTimeout(()=>rpc('party_statement',{search_text:search,kind_arg:kind,from_arg:from||null,to_arg:to||null}).then(r=>{if(active){setRows(r);setError('');}}).catch(e=>active&&setError(e.message)).finally(()=>active&&setLoading(false)),200);return()=>{active=false;clearTimeout(timer);};},[search,kind,from,to]);
+ const qty=(r:any,prefix='')=>['nos','meter','weight'].filter(k=>r[prefix+k]!=null).map(k=>`${r[prefix+k]} ${k==='weight'?'kg':k==='meter'?'m':'nos'}`).join(' / ')||'—';
+ return <section className="panel party-statement"><header><div><p>Kadam Group of Textiles</p><h2>Party statement</h2><p>{search?`Search: ${search}`:'All parties'}{from||to?` · ${from||'Beginning'} to ${to||'Today'}`:''}</p></div><button className="no-print" disabled={loading||!!error||!rows.length} onClick={()=>{document.body.classList.add('printing-statement');window.print();document.body.classList.remove('printing-statement');}}>Print statement</button></header><ErrorBox error={error}/>{loading?<p className="settings-body">Loading statement…</p>:<><p className="settings-body">{new Set(rows.map(r=>r.entry_id)).size} records · {rows.length} items · {new Set(rows.map(r=>r.party_name)).size} parties</p><div className="table-scroll"><table><thead><tr>{['Sr. No.','Date','GP No.','Party','Particular','Quantity','Balance to return','Remark'].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{rows.map((r,n)=><tr key={`${r.entry_id}-${r.serial_number}`}><td>{n+1}</td><td>{formatDate(r.date)}</td><td><Link to={'/records/'+r.entry_id}>{r.gp_number}</Link></td><td>{r.party_name}</td><td>{r.description}</td><td>{qty(r)}</td><td>{r.return_type==='Return'?qty(r,'remaining_'):r.return_type}</td><td>{r.remarks||'—'}</td></tr>)}</tbody></table></div>{!rows.length&&<p className="settings-body">No matching records.</p>}</>}</section>;
+}
+

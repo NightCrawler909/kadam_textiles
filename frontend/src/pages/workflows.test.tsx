@@ -8,6 +8,7 @@ import GatePassReview from "./GatePassReview";
 import { api } from "../services/api";
 vi.mock("../services/api", () => ({
   api: vi.fn(),
+  rpc: vi.fn(async()=>[]),
   setCsrf: vi.fn(),
   download: vi.fn(),
 }));
@@ -64,6 +65,7 @@ describe("Employee workflows", () => {
       "Cotton yarn",
     );
     await userEvent.type(screen.getByLabelText("nos row 1"), "2.500");
+    await userEvent.click(screen.getByRole("button", {name:"Add item row"}));
     await userEvent.type(
       screen.getByLabelText("description row 2"),
       "Packing cones",
@@ -129,3 +131,4 @@ describe("Employee workflows", () => {
     expect(payload.items[0].return_type).toBe("Return");
   });
 });
+

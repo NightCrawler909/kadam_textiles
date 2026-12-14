@@ -8,6 +8,7 @@ import RecordDetail from "./pages/RecordDetail";
 import OutwardForm from "./modules/outward/OutwardForm";
 import GatePassReview from "./pages/GatePassReview";
 import GatePassHistory from "./pages/GatePassHistory";
+import Stock from "./pages/Stock";
 import Inward from "./pages/Inward";
 import Notifications from "./pages/Notifications";
 import Employees from "./pages/Employees";
@@ -40,6 +41,9 @@ const router = createBrowserRouter([
       { path: "/records/:id/gate-pass", element: <GatePassReview /> },
       { path: "/gate-passes", element: <GatePassHistory /> },
       { path: "/settings", element: <Settings /> },
+      { path: "/stock", element: <Stock /> },
+      { path: "/weft-inward", element: <Inward key="weft" kind="weft" /> },
+      { path: "/weft-inward/:id", element: <Inward kind="weft" /> },
       { path: "/inward", element: <Inward /> },
       { path: "/inward/:id", element: <Inward /> },
       { path: "/notifications", element: <Notifications /> },
@@ -64,3 +68,4 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
     </ToastProvider>
   </React.StrictMode>,
 );
+

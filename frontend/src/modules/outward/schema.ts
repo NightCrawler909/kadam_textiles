@@ -18,6 +18,7 @@ export const formSchema = z.object({
   items: z
     .array(
       z.object({
+        stock_product_id: z.string().optional(),
         description: z.string().trim().min(1, "Enter a description.").max(1000),
         nos: quantity,
         meter: quantity,
@@ -30,6 +31,7 @@ export const formSchema = z.object({
 });
 export type FormValues = z.infer<typeof formSchema>;
 export const blankItem = () => ({
+  stock_product_id: "",
   description: "",
   nos: "",
   meter: "",
@@ -40,3 +42,4 @@ export function localDate() {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
+

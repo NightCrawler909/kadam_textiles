@@ -3,7 +3,7 @@ import { useNavigate, useParams, Link } from "react-router-dom";
 import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus, Trash2, Save, FileCheck2, RotateCcw } from "lucide-react";
-import { api } from "../../services/api";
+import { api, rpc } from "../../services/api";
 import type { Entry, Kind } from "../../types";
 import { Field, Loading, ErrorBox, useToast } from "../../components/ui";
 import { useUnsaved } from "../../hooks/useUnsaved";
@@ -11,6 +11,8 @@ import { formSchema, blankItem, localDate, type FormValues } from "./schema";
 
 export default function OutwardForm({ kind }: { kind: Kind }) {
   const { id } = useParams();
+  const [products,setProducts]=useState<any[]>([]);
+  useEffect(()=>{rpc("company_stock").then(setProducts).catch(e=>setError("Could not load stock products: "+e.message));},[]);
   const requestId = useRef(crypto.randomUUID());
   const nav = useNavigate(),
     toast = useToast();
@@ -26,7 +28,7 @@ export default function OutwardForm({ kind }: { kind: Kind }) {
     receiver_name: "",
     receiver_mobile: "",
     vehicle_number: "",
-    items: Array.from({ length: 5 }, blankItem),
+    items: [blankItem()],
   });
   const {
     register,
@@ -50,6 +52,7 @@ export default function OutwardForm({ kind }: { kind: Kind }) {
           reset({
             ...e,
             items: e.items.map((i) => ({
+              stock_product_id: String((i as any).stock_product_id || ""),
               description: i.description,
               nos: i.nos === null ? "" : String(i.nos),
               meter: i.meter === null ? "" : String(i.meter),
@@ -64,7 +67,7 @@ export default function OutwardForm({ kind }: { kind: Kind }) {
   async function save(generate: boolean) {
     // The printed register has five lines; entirely empty lines are not records.
     const items = getValues("items").filter((i) =>
-      Object.values(i).some((v) => v.trim() !== ""),
+      Object.values(i).some((v) => String(v ?? "").trim() !== ""),
     );
     setValue("items", items.length ? items : [blankItem()], {
       shouldDirty: true,
@@ -206,6 +209,7 @@ export default function OutwardForm({ kind }: { kind: Kind }) {
                       ] as const
                     ).map((key) => (
                       <td key={key}>
+                        {key === "description" && <select aria-label={`Stock product row ${index+1}`} {...register(`items.${index}.stock_product_id`)} onChange={e=>{setValue(`items.${index}.stock_product_id`,e.target.value,{shouldDirty:true});const p=products.find(p=>String(p.id)===e.target.value);if(p)setValue(`items.${index}.description`,p.name,{shouldDirty:true});}}><option value="">Manual item (not stock tracked)</option>{products.filter(p=>p.kind===kind).map(p=><option key={p.id} value={p.id}>{p.name} · {p.available} {p.unit} available</option>)}</select>}
                         {key === "description" || key === "remarks" ? (
                           <textarea
                             rows={2}
@@ -324,3 +328,4 @@ export default function OutwardForm({ kind }: { kind: Kind }) {
     </>
   );
 }
+

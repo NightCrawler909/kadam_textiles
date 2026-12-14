@@ -11,6 +11,7 @@ import {
   formatDate,
   useToast,
 } from "../components/ui";
+import PartyStatement from "../components/PartyStatement";
 export default function Records({ kind }: { kind?: Kind }) {
   const [records, setRecords] = useState<Entry[]>([]),
     [loading, setLoading] = useState(true),
@@ -90,6 +91,7 @@ export default function Records({ kind }: { kind?: Kind }) {
           </Link>
         </div>
       </div>
+      {q.trim() && <PartyStatement search={q} kind={kind || type} from={from} to={to} />}
       <section className="panel">
         <div className="filters">
           <label className="search">
@@ -215,3 +217,4 @@ export default function Records({ kind }: { kind?: Kind }) {
     </>
   );
 }
+
