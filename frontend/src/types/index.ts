@@ -43,6 +43,7 @@ export interface GatePass {
     party_name: string;
     outward_type: Kind;
     source_updated_at: string;
+    receiver_name?: string | null;
     company: { name: string; address: string; telephone: string; use_logo?: boolean };
     demo?: boolean;
   };
