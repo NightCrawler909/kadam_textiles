@@ -100,6 +100,8 @@ export default function GatePassReview() {
     }
   }
   if (!entry) return error ? <ErrorBox error={error} /> : <Loading />;
+  const weights = new Map(entry.items.map((item) => [item.id, item.weight]));
+  const hasWeight = entry.items.some((item) => item.weight != null);
   return (
     <>
       <div className="breadcrumbs">
@@ -160,6 +162,7 @@ export default function GatePassReview() {
                     <th>SR. NO.</th>
                     <th>ITEM NAME</th>
                     <th>QUANTITY</th>
+                    {hasWeight && <th>WEIGHT (KG)</th>}
                     <th>RET. / NONRET.</th>
                     <th>REMARK</th>
                   </tr>
@@ -189,6 +192,9 @@ export default function GatePassReview() {
                           }
                         />
                       </td>
+                      {hasWeight && (
+                        <td>{weights.get(item.outward_item_id) == null ? "—" : `${weights.get(item.outward_item_id)} kg`}</td>
+                      )}
                       <td>
                         <select
                           aria-label={`Return type ${i + 1}`}

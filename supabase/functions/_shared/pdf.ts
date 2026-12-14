@@ -26,7 +26,7 @@ type Snapshot = {
   demo?: boolean;
 };
 // Same A4 coordinates, column widths, fonts and signature/footer positions as ReportLab.
-export const WEIGHT_LAYOUT = "Gate pass with item weights";
+export const WEIGHT_LAYOUT = "Gate pass with item weights in kg";
 const left = 28,
   right = 567,
   top = 797,
@@ -80,7 +80,7 @@ export async function renderGatePass(
 ): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
   const showWeight = items.some((item) => item.original_weight != null);
-  const widths = showWeight ? [40, 155, 65, 65, 84, 130] : [40, 205, 65, 95, 134];
+  const widths = showWeight ? [40, 140, 65, 80, 84, 130] : [40, 205, 65, 95, 134];
   if (showWeight) doc.setSubject(WEIGHT_LAYOUT);
   doc.setTitle("Gate Pass " + s.gp_number);
   doc.setCreationDate(new Date(s.date + "T00:00:00Z"));
@@ -116,7 +116,7 @@ export async function renderGatePass(
       String(n + 1),
       item.description,
       item.quantity === null ? "" : String(item.quantity),
-      ...(showWeight ? [String(item.original_weight ?? "")] : []),
+      ...(showWeight ? [item.original_weight == null ? "" : `${item.original_weight} kg`] : []),
       item.return_type,
       item.remark,
     ];
@@ -255,3 +255,4 @@ export async function renderGatePass(
   });
   return doc.save();
 }
+
