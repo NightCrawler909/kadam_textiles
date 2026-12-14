@@ -9,6 +9,7 @@ import { logoBase64 } from "./logo.ts";
 type Item = {
   description: string;
   quantity: string | number | null;
+  original_weight?: string | number | null;
   return_type: string;
   remark: string;
 };
@@ -25,9 +26,9 @@ type Snapshot = {
   };
   demo?: boolean;
 };
-// Keep the A4 layout aligned with the legacy ReportLab renderer.
-const widths = [48, 196, 70, 85, 140],
-  left = 28,
+// Same A4 coordinates, column widths, fonts and signature/footer positions as ReportLab.
+export const WEIGHT_LAYOUT = "Gate pass with item weights";
+const left = 28,
   right = 567,
   top = 797,
   bottom = 42;
@@ -79,6 +80,9 @@ export async function renderGatePass(
   items: Item[],
 ): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
+  const showWeight = items.some((item) => item.original_weight != null);
+  const widths = showWeight ? [40, 155, 65, 65, 84, 130] : [40, 205, 65, 95, 134];
+  if (showWeight) doc.setSubject(WEIGHT_LAYOUT);
   doc.setTitle("Gate Pass " + s.gp_number);
   doc.setCreationDate(new Date(s.date + "T00:00:00Z"));
   doc.setModificationDate(new Date(s.date + "T00:00:00Z"));
@@ -91,7 +95,8 @@ export async function renderGatePass(
     : null;
   const bodySize = 12;
   const leading = 15;
-  const nameLines = wrap(s.company.name.toUpperCase(), bold, 16, 400);
+  const nameLines = wrap(s.company.name.toUpperCase(), bold, 17, 365),
+    nh = nameLines.length * 20;
   const addressLines = wrap(
       "Factory: " + (s.company.address || "Address pending confirmation"),
       regular,
@@ -99,20 +104,14 @@ export async function renderGatePass(
       515,
     ),
     ah = addressLines.length * leading;
-  const addressTop = top - Math.max(58 + nameLines.length * 20, logo ? 96 : 0) - 8;
-  const phoneLines = s.company.telephone
-    ? wrap("Tel. No. " + s.company.telephone, regular, bodySize, 515)
-    : [];
-  const infoTop = addressTop - ah - phoneLines.length * leading - 12;
+  const addressTop = top - Math.max(nh + 15, logo ? 96 : 40),
+    infoTop = addressTop - ah - 25;
   const partyLines = wrap(s.party_name, regular, bodySize, 414),
     receiverLines = wrap(s.receiver_name?.trim() || "—", regular, bodySize, 414),
     receiverY = infoTop - 44 - partyLines.length * leading - 8,
     tableTop = receiverY - receiverLines.length * leading - 8,
     bodyTop = tableTop - 26,
-    issuerLines = wrap("For " + s.company.name.toUpperCase(), bold, bodySize, 246),
-    signatureTop = Math.max(83, 60 + issuerLines.length * leading),
-    remarkTop = signatureTop + 28,
-    capacity = bodyTop - remarkTop - 8;
+    capacity = bodyTop - 112;
   type Row = { cells: string[][]; height: number };
   const pages: Row[][] = [];
   let rows: Row[] = [],
@@ -123,6 +122,7 @@ export async function renderGatePass(
       String(n + 1),
       item.description,
       item.quantity === null ? "" : String(item.quantity),
+      ...(showWeight ? [String(item.original_weight ?? "")] : []),
       item.return_type,
       item.remark,
     ];
@@ -142,7 +142,7 @@ export async function renderGatePass(
       cells = cells.map((x, i) => x.slice(chunks[i].length));
     }
   });
-  if (rows.length || !pages.length) pages.push(rows);
+  if (rows.length) pages.push(rows);
   const text = (
     p: PDFPage,
     value: string,
@@ -184,23 +184,24 @@ export async function renderGatePass(
         thickness: 0.8,
         color: rgb(0, 0, 0),
       });
-    rightText(p, "Customer Copy", right - 12, top - 18, bodySize, bold);
-    rightText(p, "Gate Pass", right - 12, top - 46, 26, bold);
+    rightText(p, "Customer Copy", right, 812, bodySize, bold);
+    text(p, "Gate Pass", left + 7, top - 20, 26, bold);
     nameLines.forEach((line, i) =>
-      rightText(p, line, right - 12, top - 64 - i * 20, 16, bold),
+      rightText(p, line, right - 7, top - 8 - 17 - i * 20, 17, bold),
     );
-    if (logo) {
-      const size = logo.scaleToFit(86, 86);
-      p.drawImage(logo, { x: left + 12, y: top - 7 - size.height, ...size });
-    }
+    if (logo) p.drawImage(logo, { x: 135, y: top - 70, width: 44, height: 32 });
     addressLines.forEach((line, i) =>
-      text(p, line, left + 12, addressTop - 10 - i * leading),
+      text(p, line, left + 7, addressTop - 10 - i * leading),
     );
-    phoneLines.forEach((line, i) =>
-      text(p, line, left + 12, addressTop - ah - 10 - i * leading),
+    rightText(
+      p,
+      "Tel. No. " + (s.company.telephone || "—"),
+      right - 7,
+      infoTop + 8,
+      9,
     );
     line(infoTop);
-    text(p, "GP No.", left + 12, infoTop - 20, bodySize, bold);
+    text(p, "GP No.", left + 8, infoTop - 20, bodySize, bold);
     text(p, s.gp_number, left + 65, infoTop - 20);
     text(p, "Date", right - 168, infoTop - 20, bodySize, bold);
     const date = new Date(s.date + "T12:00:00Z");
@@ -224,7 +225,7 @@ export async function renderGatePass(
       "-" +
       date.getUTCFullYear();
     rightText(p, dateText, right - 8, infoTop - 20);
-    text(p, "Company Name", left + 12, infoTop - 44, bodySize, bold);
+    text(p, "Company Name", left + 8, infoTop - 44, bodySize, bold);
     partyLines.forEach((line, i) =>
       text(p, line, left + 118, infoTop - 45 - i * leading),
     );
@@ -240,9 +241,9 @@ export async function renderGatePass(
     line(tableTop);
     line(bodyTop);
     let x = left;
-    ["Sr. No.", "Item Name", "Quantity", "Ret./NonRet.", "Remark"].forEach(
+    ["Sr. No.", "Item Name", "Quantity", ...(showWeight ? ["Weight (kg)"] : []), "Ret./NonRet.", "Remark"].forEach(
       (label, i) => {
-        text(p, label, x + 5, tableTop - 17, bodySize, bold);
+        text(p, label, x + 5, tableTop - 16, bodySize, bold);
         x += widths[i];
       },
     );
@@ -254,19 +255,15 @@ export async function renderGatePass(
         x += widths[i];
       });
       y -= row.height;
-      p.drawLine({
-        start: { x: left + 5, y },
-        end: { x: right - 5, y },
-        thickness: 0.4,
-        color: rgb(0.84, 0.86, 0.88),
-      });
     });
-    line(remarkTop);
-    text(p, "Remark", left + 12, remarkTop - 17, bodySize, bold);
-    line(signatureTop);
-    text(p, "Receiver's Signature", left + 12, 54, bodySize, bold);
-    issuerLines.forEach((line, i) =>
-      rightText(p, line, right - 12, 54 + (issuerLines.length - 1 - i) * leading, bodySize, bold),
+    line(98);
+    text(p, "Remark", left + 8, 84);
+    line(73);
+    text(p, "Receiver's Signature", left + 8, 55, bodySize, bold);
+    text(p, "For", right - 255, 55, bodySize, bold);
+    const footer = wrap(s.company.name.toUpperCase(), bold, bodySize, 225);
+    footer.forEach((line, i) =>
+      text(p, line, right - 232, 48 + (footer.length - 1 - i) * leading, bodySize, bold),
     );
     rightText(p, `Page ${index + 1} of ${pages.length}`, right, 28, 8);
     if (s.demo) text(p, "DEMONSTRATION • Fictional records only", left, 28, 8);

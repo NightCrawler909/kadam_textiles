@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef } from "react";
 import { useParams, Link } from "react-router-dom";
 import { Eye, FileCheck2, Download, Printer } from "lucide-react";
-import { api } from "../services/api";
+import { api, download, openPdf } from "../services/api";
 import type { Entry, PassItem, GatePass } from "../types";
 import { Loading, ErrorBox, formatDate, useToast } from "../components/ui";
 import { useUnsaved } from "../hooks/useUnsaved";
@@ -34,7 +34,7 @@ export default function GatePassReview() {
         if (e.gate_pass_id)
           api<GatePass[]>("/gate-passes").then((ps) => {
             setPass(ps.find((p) => p.id === e.gate_pass_id) || null);
-            api<Blob>("/gate-passes/" + e.gate_pass_id + "/customer-copy")
+            api<Blob>("/gate-passes/" + e.gate_pass_id + "/pdf")
               .then((b) => setUrl(URL.createObjectURL(b)))
               .catch((e) => setError(e.message));
           });
@@ -56,6 +56,7 @@ export default function GatePassReview() {
   }
   async function generate(preview: boolean) {
     setError("");
+    setUrl("");
     if (
       items.some(
         (i) =>
@@ -88,7 +89,7 @@ export default function GatePassReview() {
         });
         setPass(p);
         setDirty(false);
-        const blob = await api<Blob>("/gate-passes/" + p.id + "/customer-copy");
+        const blob = await api<Blob>("/gate-passes/" + p.id + "/pdf");
         setUrl(URL.createObjectURL(blob));
         toast("Gate pass generated and saved to history.");
       }
@@ -116,14 +117,26 @@ export default function GatePassReview() {
         </div>
         {pass && (
           <div className="actions">
-            {url && <>
-              <a className="button" href={url} target="_blank" rel="noopener noreferrer">
-                <Printer size={16} /> Open / Print PDF
-              </a>
-              <a className="button primary" href={url} download={`GatePass_${pass.snapshot.gp_number}_${pass.snapshot.date}.pdf`}>
-                <Download size={16} /> Download PDF
-              </a>
-            </>}
+            <button
+              onClick={() =>
+                openPdf(pass.id).catch((e) => toast(e.message, true))
+              }
+            >
+              <Printer size={16} />
+              Open / Print PDF
+            </button>
+            <button
+              className="primary"
+              onClick={() =>
+                download(
+                  "/gate-passes/" + pass.id + "/pdf",
+                  `GatePass_${pass.snapshot.gp_number}_${pass.snapshot.date}.pdf`,
+                ).catch((e) => toast(e.message, true))
+              }
+            >
+              <Download size={16} />
+              Download PDF
+            </button>
           </div>
         )}
       </div>
@@ -132,7 +145,7 @@ export default function GatePassReview() {
         <>
           <div className="notice">
             Review Quantity, Return / Non-Return and Remark before issuing.
-            Meter and Weight stay in the outward register. Issued documents are
+            Recorded weight appears on the PDF. Issued documents are
             saved as a fixed copy.
           </div>
           <section className="panel">
@@ -227,10 +240,17 @@ export default function GatePassReview() {
       {url && (
         <section className="panel pdf-panel">
           <header>
-            <h2>{pass ? "Customer copy" : "Print preview"}</h2>
+            <h2>{pass ? "Saved customer copy" : "Print preview"}</h2>
             <small>A4 portrait · Selectable text · Print at 100%</small>
           </header>
-          <iframe title="Gate pass PDF preview" src={url} />
+          <iframe key={url} title="Gate pass PDF preview" src={url} />
+          {!pass && (
+            <div className="table-footer">
+              <a className="button" href={url} download={`GatePass_${entry.gp_number}_Preview.pdf`}>
+                <Download size={16} /> Download preview PDF
+              </a>
+            </div>
+          )}
           <p className="muted">
             Use the PDF viewer’s print control, or open the saved PDF in a new
             tab.

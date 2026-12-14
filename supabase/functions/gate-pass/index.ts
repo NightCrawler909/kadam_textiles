@@ -81,9 +81,16 @@ Deno.serve(async (req) => {
         throw new Error("Company settings are unavailable.");
       if (!company.confirmed && !settings.prototype)
         throw new Error("Confirm issuer details in Settings.");
-      const snapshot = { ...entry, company, demo: settings.prototype };
-      if (body.render_data === true) return json({ snapshot, items: payload.items });
-      const bytes = await renderGatePass(snapshot, payload.items);
+      const weights = new Map<number, string | number | null>(
+        entry.items.map((item: { id: number; weight: string | number | null }) => [item.id, item.weight]),
+      );
+      const bytes = await renderGatePass(
+        { ...entry, company, demo: settings.prototype },
+        payload.items.map((item) => ({
+          ...item,
+          original_weight: weights.get(item.outward_item_id),
+        })),
+      );
       return new Response(new Uint8Array(bytes).buffer, {
         headers: {
           ...cors,
